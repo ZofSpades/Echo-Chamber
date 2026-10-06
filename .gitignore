@@ -1,0 +1,87 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Models (large files)
+models/whisper/*.pt
+models/coqui/*.pth
+models/emotion/*.bin
+models/rvc/*.pth
+
+# Data
+data/audio/**/*.wav
+data/audio/**/*.mp3
+data/audio/**/*.flac
+!data/audio/.gitkeep
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build
+build/
+dist/
+*.tgz
+
+# Testing
+.pytest_cache/
+coverage/
+.coverage
+htmlcov/
+
+# Docker
+*.pid
+docker-compose.override.yml
