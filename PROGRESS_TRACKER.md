@@ -70,17 +70,19 @@
 ## 🎯 Current Sprint
 
 ### Active Tasks
-- Setting up project structure
-- Configuring WSL environment
-- Installing Python dependencies
+- Completing Python dependency installation
+- Fixing PyTorch installation (broken .so file)
+- Installing remaining audio libraries
 
 ### Next Up
-- Download Whisper model
-- Test basic ASR functionality
-- Integrate Coqui TTS
+- Complete dependency installation
+- Download ML model weights (Whisper, TTS, Emotion)
+- Test ASR and TTS pipelines
+- Run CLI demo
 
 ### Blockers
-None currently
+- PyTorch installation incomplete (needs reinstall)
+- Large model downloads timing out (need longer timeout or manual install)
 
 ---
 
