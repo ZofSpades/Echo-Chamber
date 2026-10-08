@@ -44,10 +44,17 @@
 ### Python Packages
 - ✅ NumPy (v2.5.5)
 - ✅ SciPy (v1.18.1)
-- ⚠️ PyTorch - installed but broken (needs reinstall)
-- ❌ SoundFile - not installed
-- ❌ Librosa - not installed
-- ❌ Pydub - not installed
+- ✅ PyTorch (v2.15.0+cpu) ✓
+- ✅ TorchAudio (v2.11.1+cpu) ✓
+- ✅ SoundFile (v0.14.0) ✓
+- ✅ Librosa (v1.0.1) ✓
+- ✅ Pydub (v0.25.1) ✓
+- ✅ WebRTCVAD (v2.0.10) ✓
+- ✅ NoiseReduce (v3.0.3) ✓
+- ✅ SoundDevice (v0.5.6) ✓
+- ⚠️ Whisper - installation in progress
+- ⚠️ Transformers - installation in progress
+- ❌ TTS - blocked (Python 3.14 too new, needs 3.9-3.11)
 
 ### ML Models
 - ❌ Whisper - not installed (requires torch fix)
