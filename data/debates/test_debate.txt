@@ -1,0 +1,29 @@
+DEBATE TRANSCRIPT
+============================================================
+
+Topic: Should we build more AI or focus on regulating existing AI?
+Participants: The Philosopher, Coach, The Comedian
+Rounds: 2
+
+============================================================
+
+[Round 1] The Philosopher:
+That's an interesting question! As The Philosopher, I'd say it depends on the context. What do you think?
+
+[Round 1] Coach:
+That's an interesting question! As Coach, I'd say it depends on the context. What do you think?
+
+[Round 1] The Comedian:
+That's an interesting question! As The Comedian, I'd say it depends on the context. What do you think?
+
+[Round 2] The Philosopher:
+That's an interesting question! As The Philosopher, I'd say it depends on the context. What do you think?
+
+[Round 2] Coach:
+That's an interesting question! As Coach, I'd say it depends on the context. What do you think?
+
+[Round 2] The Comedian:
+That's an interesting question! As The Comedian, I'd say it depends on the context. What do you think?
+
+============================================================
+END OF TRANSCRIPT
