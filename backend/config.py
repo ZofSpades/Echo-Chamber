@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "dev-secret-key-change-in-production"
     
     # Database
-    DATABASE_URL: str = "postgresql://postgres:password@localhost:5432/echo_chamber"
+    DATABASE_URL: str = "sqlite:///./echo_chamber.db"
     REDIS_URL: str = "redis://localhost:6379/0"
     
     # API Keys

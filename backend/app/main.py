@@ -3,6 +3,7 @@ FastAPI main application
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import sys
 import os
 
@@ -10,6 +11,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config import settings
+from app.api.conversations import router as conversations_router
 
 # Create FastAPI app
 app = FastAPI(
@@ -28,6 +30,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include routers
+app.include_router(conversations_router, prefix="/api/v1")
+
+# Mount static files for audio
+os.makedirs("../data/audio", exist_ok=True)
+app.mount("/audio", StaticFiles(directory="../data/audio"), name="audio")
+
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize services on startup"""
+    print("🚀 Echo Chamber API starting up...")
+    
+    # Initialize database (optional - only if using SQLite or file-based)
+    # from app.database import init_db
+    # init_db()
+    
+    print("✓ API ready!")
+
 
 @app.get("/")
 async def root():
@@ -36,7 +57,12 @@ async def root():
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "status": "running",
-        "message": "Welcome to Echo Chamber API 🎙️"
+        "message": "Welcome to Echo Chamber API 🎙️",
+        "endpoints": {
+            "docs": "/docs",
+            "conversations": "/api/v1/conversations",
+            "health": "/health"
+        }
     }
 
 
@@ -46,7 +72,29 @@ async def health_check():
     return {
         "status": "healthy",
         "gpu_available": settings.USE_GPU,
+        "version": settings.APP_VERSION
     }
+
+
+@app.get("/api/v1/personalities")
+async def list_personalities():
+    """List available AI personalities"""
+    from app.core.llm import PersonalityManager
+    
+    pm = PersonalityManager()
+    personalities = []
+    
+    for name in pm.list_personalities():
+        p = pm.get_personality(name)
+        personalities.append({
+            "key": name,
+            "name": p["name"],
+            "traits": p["traits"],
+            "style": p["style"],
+            "background": p["background"]
+        })
+    
+    return personalities
 
 
 if __name__ == "__main__":
