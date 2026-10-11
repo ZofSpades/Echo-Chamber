@@ -12,6 +12,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config import settings
 from app.api.conversations import router as conversations_router
+from app.api.websocket import router as websocket_router
 
 # Create FastAPI app
 app = FastAPI(
@@ -32,6 +33,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(conversations_router, prefix="/api/v1")
+app.include_router(websocket_router)
 
 # Mount static files for audio
 os.makedirs("../data/audio", exist_ok=True)

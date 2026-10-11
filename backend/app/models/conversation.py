@@ -2,7 +2,7 @@
 Conversation and Message models
 """
 from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Integer
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 import uuid
 from datetime import datetime
@@ -19,7 +19,7 @@ class Conversation(Base):
     title = Column(String(200))
     personality_name = Column(String(50))
     mode = Column(String(50), default="single")  # single, debate, therapy, etc.
-    metadata = Column(JSONB, default={})
+    meta = Column(Text, default="{}")  # JSON string for SQLite
     started_at = Column(DateTime, default=datetime.utcnow)
     ended_at = Column(DateTime, nullable=True)
     
@@ -42,7 +42,7 @@ class Message(Base):
     audio_path = Column(String(500), nullable=True)
     emotion = Column(String(20), nullable=True)
     confidence = Column(Integer, nullable=True)
-    metadata = Column(JSONB, default={})
+    meta = Column(Text, default="{}")  # JSON string for SQLite
     timestamp = Column(DateTime, default=datetime.utcnow)
     
     # Relationships

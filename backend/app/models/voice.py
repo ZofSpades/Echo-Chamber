@@ -2,7 +2,7 @@
 Voice model for voice library
 """
 from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Text
-from sqlalchemy.dialects.postgresql import UUID, ARRAY
+from sqlalchemy.dialects.postgresql import UUID
 import uuid
 from datetime import datetime
 
@@ -19,7 +19,7 @@ class Voice(Base):
     description = Column(Text, nullable=True)
     reference_audio_path = Column(String(500), nullable=False)
     model_path = Column(String(500), nullable=True)
-    tags = Column(ARRAY(String), default=[])
+    tags = Column(String(500), default="")  # Comma-separated tags for SQLite
     is_public = Column(Boolean, default=False)
     language = Column(String(10), default="en")
     gender = Column(String(20), nullable=True)
