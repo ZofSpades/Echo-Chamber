@@ -1,134 +1,259 @@
-# Echo Chamber - Quick Start Guide
+# 🚀 Quick Start Guide
 
-## 🚀 Get Up and Running in 15 Minutes
-
----
-
-## Prerequisites Check
-
-✅ **You Have:**
-- Python 3.10+ (we detected 3.14.4 ✓)
-- WSL2 Ubuntu (we're using it ✓)
-- ~5GB free disk space for models
-
-⚠️ **You Need:**
-- PyTorch with CUDA support (for GPU acceleration)
-- ffmpeg for audio processing
-- PostgreSQL (optional for now)
+**Get Echo Chamber running in 5 minutes!**
 
 ---
 
-## Step 1: Install System Dependencies (2 minutes)
+## Prerequisites
 
+- **WSL Ubuntu** (or Linux)
+- **Python 3.14+**
+- **Node.js 18+**
+- **2GB free disk space**
+
+---
+
+## Installation
+
+### 1. Clone Repository
 ```bash
-# In WSL
-sudo apt update
-sudo apt install -y ffmpeg libsndfile1 portaudio19-dev
+git clone <repo-url>
+cd tts
 ```
 
----
-
-## Step 2: Install Python Dependencies (5 minutes)
-
-We've already set up the venv. Now install packages:
-
+### 2. Backend Setup
 ```bash
-cd /mnt/d/tts/backend
+cd backend
+
+# Create virtual environment
+python3 -m venv venv
 source venv/bin/activate
+
+# Install dependencies (takes ~5 minutes)
 pip install -r requirements.txt
+
+# Initialize database
+python -m app.database
 ```
 
-**Note:** This will take 5-10 minutes as it downloads PyTorch and other ML libraries.
+### 3. Frontend Setup
+```bash
+cd ../frontend
+
+# Install dependencies (takes ~3 minutes)
+npm install
+```
 
 ---
 
-## Step 3: Download Models (10 minutes)
+## Running the App
+
+### Start Both Servers
+
+**Terminal 1 - Backend**:
+```bash
+cd backend
+source venv/bin/activate
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Wait for: `✓ API ready!`
+
+**Terminal 2 - Frontend**:
+```bash
+cd frontend
+npm run dev
+```
+
+Wait for: `➜ Local: http://localhost:3000/`
+
+### Open in Browser
+
+**Frontend**: http://localhost:3000  
+**API Docs**: http://localhost:8000/docs
+
+---
+
+## First Conversation
+
+1. **Choose Personality**: Click on a personality card (try Comedian!)
+2. **Start**: Click "Start Conversation" button
+3. **Wait**: WebSocket connects (~2 seconds)
+4. **Chat**: Type a message and hit Enter
+5. **Listen**: AI responds with text + audio
+
+**Example messages**:
+- "Tell me a joke about programming"
+- "What's the meaning of life?"
+- "Give me motivation to work out"
+- "Explain quantum physics simply"
+
+---
+
+## Testing Backend
 
 ```bash
-# From the venv
-python ../scripts/download_models.py
+cd backend
+source venv/bin/activate
+
+# Test REST API (8 endpoints)
+python test_api.py
+
+# Test WebSocket (real-time chat)
+python test_websocket.py
+
+# Test individual components
+python test_tts.py          # Text-to-speech
+python test_asr.py          # Speech recognition
+python test_emotion.py      # Emotion detection
+python test_debate.py       # Multi-AI debates
 ```
-
-This downloads:
-- Whisper (medium) - ~1.5GB
-- Coqui TTS XTTS-v2 - ~2GB  
-- Emotion Recognition - ~1GB
-
-**Total:** ~4-5GB download
 
 ---
 
-## Step 4: Test Installation (1 minute)
+## Available Personalities
 
+1. **Assistant** 🤖 - Helpful, friendly, concise
+2. **Future You (2034)** 🔮 - Wise, reflective, uses hindsight
+3. **Coach** 💪 - Energetic, motivational
+4. **Philosopher** 🧠 - Thoughtful, questioning
+5. **Comedian** 😂 - Funny, sarcastic, witty
+
+---
+
+## API Endpoints
+
+### REST API
+```
+GET  /health                                    # Health check
+GET  /api/v1/personalities                      # List personalities
+POST /api/v1/conversations/                     # Create conversation
+GET  /api/v1/conversations/                     # List conversations
+GET  /api/v1/conversations/{id}                 # Get conversation
+POST /api/v1/conversations/{id}/respond         # Send message
+POST /api/v1/conversations/{id}/transcribe      # Upload audio
+```
+
+### WebSocket
+```
+ws://localhost:8000/ws/conversation/{id}
+
+Send: { "type": "text", "data": "Hello!" }
+Receive: { "type": "response", "data": { "text": "...", ... } }
+```
+
+---
+
+## Troubleshooting
+
+### Backend won't start
 ```bash
-python ../scripts/test_installation.py
+# Check Python version
+python3 --version  # Should be 3.14+
+
+# Reinstall dependencies
+pip install --upgrade -r requirements.txt
 ```
 
-This verifies everything is working.
-
----
-
-## Step 5: Run Your First Demo! 🎉
-
+### Frontend won't start
 ```bash
-python ../scripts/cli_demo.py
+# Check Node version
+node --version  # Should be 18+
+
+# Clear cache and reinstall
+rm -rf node_modules package-lock.json
+npm install
 ```
 
-**What you can do:**
-1. **Record and transcribe** - Speak into your mic, get text
-2. **Text-to-speech** - Type text, hear AI voice
-3. **Full conversation** - Speak → AI transcribes → AI responds → AI speaks back!
+### WebSocket timeout
+- **Cause**: Emotion model loading (~54 seconds first time)
+- **Solution**: Wait for models to load, then try again
+- **Prevention**: Pre-loaded on subsequent requests
+
+### No audio playing
+- **Cause**: Browser autoplay policy
+- **Solution**: User interaction required first
+- **Workaround**: Click anywhere on page, then try again
+
+### "Connection refused"
+- **Cause**: Backend not running
+- **Solution**: Start backend first, then frontend
 
 ---
 
-## Common Issues
+## Project Structure
 
-### GPU Not Detected
-If you don't have NVIDIA GPU, the system will use CPU (slower but works).
-
-### "No module named 'XXX'"
-```bash
-source venv/bin/activate  # Make sure venv is active
-pip install -r requirements.txt
+```
+tts/
+├── backend/          # Python FastAPI backend
+│   ├── app/         # Application code
+│   ├── venv/        # Virtual environment
+│   └── test_*.py    # Test scripts
+├── frontend/         # React TypeScript frontend
+│   ├── src/         # Source code
+│   └── package.json # Dependencies
+└── data/            # Audio files and models
 ```
 
-### Models Not Downloading
-Check your internet connection. Models are large (4-5GB total).
+---
 
-### Microphone Not Working
-Make sure WSL has access to your microphone. You may need to configure this in Windows settings.
+## Development Tips
+
+### Hot Reload
+- **Frontend**: Vite HMR - changes appear instantly
+- **Backend**: Restart server manually (or use `--reload` flag)
+
+### Debugging
+- **Backend**: Check terminal for errors
+- **Frontend**: Open browser DevTools (F12)
+- **WebSocket**: Monitor Network tab → WS
+
+### Database
+- **Location**: `echo_chamber.db` (SQLite)
+- **Reset**: Delete file and run `python -m app.database`
+- **Inspect**: Use SQLite browser or CLI
 
 ---
 
-## What's Next?
+## Next Steps
 
-After the CLI demo works:
-
-1. **Try Voice Cloning**
-   - Record 30 seconds of your voice
-   - Clone it and have AI speak in your voice
-
-2. **Start the Web Interface**
-   - Run `uvicorn app.main:app --reload`
-   - Open `http://localhost:8000`
-
-3. **Create AI Personalities**
-   - Define personalities with traits
-   - Have conversations with different characters
-
-4. **Multi-AI Debates**
-   - Set up 2-3 AI personalities
-   - Watch them debate a topic
+After getting it running:
+1. Try all 5 personalities
+2. Test audio responses
+3. Check API docs at http://localhost:8000/docs
+4. Read [PHASE_3_STARTED.md](PHASE_3_STARTED.md) for roadmap
+5. Start adding features!
 
 ---
 
-## Need Help?
+## Documentation
 
-Check these files:
-- `PROJECT_MASTER_PLAN.md` - Complete technical documentation
-- `PROGRESS_TRACKER.md` - Current development status
-- `CHANGELOG.md` - What's been built
+- **[README.md](README.md)** - Project overview
+- **[CURRENT_STATUS.md](CURRENT_STATUS.md)** - What's working now
+- **[PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md)** - Full roadmap
+- **[PHASE_1_COMPLETE.md](PHASE_1_COMPLETE.md)** - Foundation
+- **[PHASE_2_COMPLETE.md](PHASE_2_COMPLETE.md)** - Backend API
+- **[PHASE_3_STARTED.md](PHASE_3_STARTED.md)** - Frontend
 
 ---
 
-**Let's build something crazy! 🔥**
+## Support
+
+**Issues?** Check:
+1. Terminal output for errors
+2. Browser console (F12)
+3. Known issues in CURRENT_STATUS.md
+4. Test scripts output
+
+**Still stuck?** Create an issue with:
+- Error message
+- Steps to reproduce
+- OS and versions
+- Screenshots
+
+---
+
+**Happy coding!** 🎉
+
+Built with ❤️ and ☕  
+**Echo Chamber** - Where AI Personalities Come to Life 🎙️✨
