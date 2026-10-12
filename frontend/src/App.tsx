@@ -1,0 +1,110 @@
+import { useState, useEffect, useRef } from 'react'
+import './App.css'
+import Chat from './components/Chat'
+import PersonalitySelector from './components/PersonalitySelector'
+import { Personality, Conversation } from './types'
+
+function App() {
+  const [personalities, setPersonalities] = useState<Personality[]>([])
+  const [selectedPersonality, setSelectedPersonality] = useState<string>('assistant')
+  const [conversation, setConversation] = useState<Conversation | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Fetch personalities on mount
+  useEffect(() => {
+    fetchPersonalities()
+  }, [])
+
+  const fetchPersonalities = async () => {
+    try {
+      const response = await fetch('/api/v1/personalities')
+      const data = await response.json()
+      setPersonalities(data)
+    } catch (err) {
+      console.error('Failed to fetch personalities:', err)
+      setError('Failed to load personalities')
+    }
+  }
+
+  const startConversation = async () => {
+    setLoading(true)
+    setError(null)
+    
+    try {
+      const response = await fetch('/api/v1/conversations/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `Chat with ${personalities.find(p => p.key === selectedPersonality)?.name || 'AI'}`,
+          personality_name: selectedPersonality,
+          mode: 'single'
+        })
+      })
+      
+      if (!response.ok) throw new Error('Failed to create conversation')
+      
+      const data = await response.json()
+      setConversation(data)
+    } catch (err) {
+      console.error('Failed to start conversation:', err)
+      setError('Failed to start conversation')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const endConversation = () => {
+    setConversation(null)
+  }
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <h1>🎙️ Echo Chamber</h1>
+        <p>Where AI Personalities Come to Life</p>
+      </header>
+
+      {error && (
+        <div className="error-banner">
+          {error}
+          <button onClick={() => setError(null)}>✕</button>
+        </div>
+      )}
+
+      <main className="app-main">
+        {!conversation ? (
+          <div className="setup-container">
+            <div className="setup-card">
+              <h2>Choose Your AI Personality</h2>
+              <PersonalitySelector
+                personalities={personalities}
+                selected={selectedPersonality}
+                onSelect={setSelectedPersonality}
+              />
+              <button
+                className="start-button"
+                onClick={startConversation}
+                disabled={loading}
+              >
+                {loading ? 'Starting...' : 'Start Conversation'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <Chat
+            conversation={conversation}
+            personality={personalities.find(p => p.key === selectedPersonality)}
+            onEnd={endConversation}
+          />
+        )}
+      </main>
+
+      <footer className="app-footer">
+        <p>Built with ❤️ and ML | Phase 3 Development</p>
+      </footer>
+    </div>
+  )
+}
+
+export default App
