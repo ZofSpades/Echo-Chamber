@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Conversation, Personality, Message, WebSocketMessage } from '../types'
+import { useAudioRecorder } from '../hooks/useAudioRecorder'
+import AudioWaveform from './AudioWaveform'
 import './Chat.css'
 
 interface Props {
@@ -19,6 +21,16 @@ function Chat({ conversation, personality, onEnd }: Props) {
   const wsRef = useRef<WebSocket | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
+  
+  // Audio recording hook
+  const {
+    isRecording,
+    audioBlob,
+    startRecording,
+    stopRecording,
+    clearRecording,
+    error: recordingError
+  } = useAudioRecorder()
 
   useEffect(() => {
     // Connect to WebSocket
@@ -69,6 +81,21 @@ function Chat({ conversation, personality, onEnd }: Props) {
     // Scroll to bottom when messages change
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
+
+  // Handle recorded audio
+  useEffect(() => {
+    if (audioBlob && isConnected && !isProcessing) {
+      sendAudioMessage(audioBlob)
+      clearRecording()
+    }
+  }, [audioBlob, isConnected, isProcessing])
+
+  // Show recording error
+  useEffect(() => {
+    if (recordingError) {
+      setError(recordingError)
+    }
+  }, [recordingError])
 
   const handleWebSocketMessage = (wsMessage: WebSocketMessage) => {
     switch (wsMessage.type) {
@@ -173,6 +200,44 @@ function Chat({ conversation, personality, onEnd }: Props) {
     setStatus('Processing...')
   }
 
+  const sendAudioMessage = async (blob: Blob) => {
+    if (!isConnected || isProcessing) return
+
+    try {
+      setIsProcessing(true)
+      setStatus('Converting audio...')
+
+      // Convert blob to base64
+      const base64Audio = await blobToBase64(blob)
+
+      // Send via WebSocket
+      wsRef.current?.send(JSON.stringify({
+        type: 'audio',
+        data: base64Audio
+      }))
+
+      setStatus('Transcribing...')
+    } catch (err) {
+      console.error('Failed to send audio:', err)
+      setError('Failed to send audio message')
+      setIsProcessing(false)
+    }
+  }
+
+  const blobToBase64 = (blob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        const base64 = reader.result as string
+        // Remove data URL prefix
+        const base64Data = base64.split(',')[1]
+        resolve(base64Data)
+      }
+      reader.onerror = reject
+      reader.readAsDataURL(blob)
+    })
+  }
+
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -255,23 +320,33 @@ function Chat({ conversation, personality, onEnd }: Props) {
       <div className="chat-input-container">
         <textarea
           className="chat-input"
-          placeholder="Type your message..."
+          placeholder={isRecording ? "Recording..." : "Type your message..."}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyPress={handleKeyPress}
-          disabled={!isConnected || isProcessing}
+          disabled={!isConnected || isProcessing || isRecording}
           rows={1}
         />
         <button
+          className={`mic-button ${isRecording ? 'recording' : ''}`}
+          onClick={isRecording ? stopRecording : startRecording}
+          disabled={!isConnected || isProcessing}
+          title={isRecording ? "Stop recording" : "Start recording"}
+        >
+          {isRecording ? '⏹️' : '🎤'}
+        </button>
+        <button
           className="send-button"
           onClick={sendMessage}
-          disabled={!inputText.trim() || !isConnected || isProcessing}
+          disabled={!inputText.trim() || !isConnected || isProcessing || isRecording}
         >
           Send
         </button>
       </div>
 
       <audio ref={audioRef} style={{ display: 'none' }} />
+      
+      <AudioWaveform isRecording={isRecording} />
     </div>
   )
 }
