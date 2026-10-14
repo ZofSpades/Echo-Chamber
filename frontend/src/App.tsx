@@ -3,6 +3,7 @@ import './App.css'
 import Chat from './components/Chat'
 import PersonalitySelector from './components/PersonalitySelector'
 import VoiceLibrary from './components/VoiceLibrary'
+import DebateArena from './components/DebateArena'
 import { Personality, Conversation } from './types'
 
 function App() {
@@ -12,6 +13,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showVoiceLibrary, setShowVoiceLibrary] = useState(false)
+  const [showDebateArena, setShowDebateArena] = useState(false)
 
   // Fetch personalities on mount
   useEffect(() => {
@@ -65,12 +67,20 @@ function App() {
       <header className="app-header">
         <h1>🎙️ Echo Chamber</h1>
         <p>Where AI Personalities Come to Life</p>
-        <button 
-          className="voice-library-button"
-          onClick={() => setShowVoiceLibrary(true)}
-        >
-          🗣️ Voice Library
-        </button>
+        <div className="header-buttons">
+          <button 
+            className="header-button debate"
+            onClick={() => setShowDebateArena(true)}
+          >
+            🎭 Debate Arena
+          </button>
+          <button 
+            className="header-button voice-library"
+            onClick={() => setShowVoiceLibrary(true)}
+          >
+            🗣️ Voice Library
+          </button>
+        </div>
       </header>
 
       {error && (
@@ -114,6 +124,13 @@ function App() {
 
       {showVoiceLibrary && (
         <VoiceLibrary onClose={() => setShowVoiceLibrary(false)} />
+      )}
+
+      {showDebateArena && (
+        <DebateArena 
+          personalities={personalities}
+          onClose={() => setShowDebateArena(false)} 
+        />
       )}
     </div>
   )
