@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import Chat from './components/Chat'
 import PersonalitySelector from './components/PersonalitySelector'
+import VoiceLibrary from './components/VoiceLibrary'
 import { Personality, Conversation } from './types'
 
 function App() {
@@ -10,6 +11,7 @@ function App() {
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showVoiceLibrary, setShowVoiceLibrary] = useState(false)
 
   // Fetch personalities on mount
   useEffect(() => {
@@ -63,6 +65,12 @@ function App() {
       <header className="app-header">
         <h1>🎙️ Echo Chamber</h1>
         <p>Where AI Personalities Come to Life</p>
+        <button 
+          className="voice-library-button"
+          onClick={() => setShowVoiceLibrary(true)}
+        >
+          🗣️ Voice Library
+        </button>
       </header>
 
       {error && (
@@ -103,6 +111,10 @@ function App() {
       <footer className="app-footer">
         <p>Built with ❤️ and ML | Phase 3 Development</p>
       </footer>
+
+      {showVoiceLibrary && (
+        <VoiceLibrary onClose={() => setShowVoiceLibrary(false)} />
+      )}
     </div>
   )
 }
