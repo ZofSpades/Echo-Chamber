@@ -2,6 +2,7 @@
 Voice Library API endpoints
 """
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List
 from uuid import UUID
@@ -234,7 +235,7 @@ async def preview_voice(
     """
     Get preview audio for a voice
     
-    Returns audio file path for playback
+    Returns the actual audio file for playback
     """
     voice = db.query(Voice).filter_by(id=voice_id).first()
     
@@ -244,8 +245,20 @@ async def preview_voice(
     if not os.path.exists(voice.reference_audio_path):
         raise HTTPException(status_code=404, detail="Audio file not found")
     
-    return {
-        "id": str(voice.id),
-        "name": voice.name,
-        "audio_path": voice.reference_audio_path
+    # Determine media type based on file extension
+    ext = os.path.splitext(voice.reference_audio_path)[1].lower()
+    media_type_map = {
+        '.mp3': 'audio/mpeg',
+        '.wav': 'audio/wav',
+        '.ogg': 'audio/ogg',
+        '.webm': 'audio/webm',
+        '.m4a': 'audio/mp4',
+        '.flac': 'audio/flac'
     }
+    media_type = media_type_map.get(ext, 'audio/mpeg')
+    
+    return FileResponse(
+        voice.reference_audio_path,
+        media_type=media_type,
+        filename=f"{voice.name}{ext}"
+    )

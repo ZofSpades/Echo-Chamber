@@ -20,10 +20,20 @@ function VoiceLibrary({ onClose }: Props) {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [playingId, setPlayingId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   useEffect(() => {
     fetchVoices()
+    
+    // Cleanup audio on unmount
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current = null
+      }
+    }
   }, [])
 
   const fetchVoices = async () => {
@@ -94,14 +104,39 @@ function VoiceLibrary({ onClose }: Props) {
 
   const handlePreview = async (voiceId: string) => {
     try {
-      const response = await fetch(`/api/v1/voices/${voiceId}/preview`)
-      if (!response.ok) throw new Error('Preview failed')
+      // Stop current playback if any
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.currentTime = 0
+      }
+
+      // If clicking the same voice, toggle playback
+      if (playingId === voiceId) {
+        setPlayingId(null)
+        return
+      }
+
+      // Create new audio element and play
+      const audio = new Audio(`/api/v1/voices/${voiceId}/preview`)
+      audioRef.current = audio
       
-      const data = await response.json()
-      // TODO: Play audio preview
-      console.log('Preview:', data)
+      setPlayingId(voiceId)
+
+      audio.onended = () => {
+        setPlayingId(null)
+      }
+
+      audio.onerror = () => {
+        console.error('Failed to play audio')
+        setError('Failed to play voice preview')
+        setPlayingId(null)
+      }
+
+      await audio.play()
     } catch (err) {
       console.error('Failed to preview voice:', err)
+      setError('Failed to play voice preview')
+      setPlayingId(null)
     }
   }
 
@@ -163,11 +198,11 @@ function VoiceLibrary({ onClose }: Props) {
                   </div>
                   <div className="voice-actions">
                     <button
-                      className="action-button preview"
+                      className={`action-button preview ${playingId === voice.id ? 'playing' : ''}`}
                       onClick={() => handlePreview(voice.id)}
-                      title="Preview voice"
+                      title={playingId === voice.id ? 'Stop preview' : 'Preview voice'}
                     >
-                      ▶️
+                      {playingId === voice.id ? '⏸️' : '▶️'}
                     </button>
                     <button
                       className="action-button delete"
