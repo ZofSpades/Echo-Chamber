@@ -128,7 +128,6 @@ function App() {
 
       {showDebateArena && (
         <DebateArena 
-          personalities={personalities}
           onClose={() => setShowDebateArena(false)} 
         />
       )}

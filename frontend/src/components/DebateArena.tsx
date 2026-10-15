@@ -1,26 +1,54 @@
-import { useState, useRef } from 'react'
-import { Personality } from '../types'
+import { useState, useRef, useEffect } from 'react'
 import './DebateArena.css'
 
+interface Personality {
+  key: string
+  name: string
+  description: string
+  traits: string[]
+}
+
 interface Props {
-  personalities: Personality[]
   onClose: () => void
 }
 
 interface DebateMessage {
+  round: number
   speaker: string
+  personality_key: string
   text: string
-  timestamp: Date
+  timestamp: number
 }
 
-function DebateArena({ personalities, onClose }: Props) {
+function DebateArena({ onClose }: Props) {
+  const [personalities, setPersonalities] = useState<Personality[]>([])
+  const [loading, setLoading] = useState(true)
   const [selectedPersonalities, setSelectedPersonalities] = useState<string[]>([])
   const [topic, setTopic] = useState('')
-  const [numTurns, setNumTurns] = useState(3)
+  const [rounds, setRounds] = useState(3)
   const [messages, setMessages] = useState<DebateMessage[]>([])
   const [isDebating, setIsDebating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    fetchPersonalities()
+  }, [])
+
+  const fetchPersonalities = async () => {
+    try {
+      const response = await fetch('/api/v1/debates/personalities')
+      if (!response.ok) throw new Error('Failed to fetch personalities')
+      
+      const data = await response.json()
+      setPersonalities(data)
+    } catch (err) {
+      console.error('Failed to fetch personalities:', err)
+      setError('Failed to load personalities')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const togglePersonality = (key: string) => {
     if (selectedPersonalities.includes(key)) {
@@ -46,71 +74,38 @@ function DebateArena({ personalities, onClose }: Props) {
     setMessages([])
 
     try {
-      // Call debate API
-      const response = await fetch('/api/v1/debate', {
+      // Call real debate API
+      const response = await fetch('/api/v1/debates/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          personalities: selectedPersonalities,
-          topic: topic,
-          num_turns: numTurns
+          topic: topic.trim(),
+          personality_names: selectedPersonalities,
+          rounds: rounds
         })
       })
 
       if (!response.ok) {
-        throw new Error('Debate failed to start')
+        const errorData = await response.json()
+        throw new Error(errorData.detail || 'Debate failed')
       }
 
       const data = await response.json()
       
-      // Display messages in order
-      const debateMessages: DebateMessage[] = data.messages.map((msg: any) => ({
-        speaker: msg.personality,
-        text: msg.text,
-        timestamp: new Date()
-      }))
+      // Set messages from real debate transcript
+      setMessages(data.transcript)
 
-      setMessages(debateMessages)
+      // Scroll to bottom
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+      }, 100)
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Debate error:', err)
-      setError('Failed to start debate. The backend debate endpoint may not be available yet.')
-      
-      // For now, show mock debate
-      showMockDebate()
+      setError(err.message || 'Failed to start debate')
     } finally {
       setIsDebating(false)
     }
-  }
-
-  const showMockDebate = () => {
-    // Mock debate for demonstration
-    const mockMessages: DebateMessage[] = []
-    const speakers = selectedPersonalities.map(key => 
-      personalities.find(p => p.key === key)?.name || key
-    )
-
-    for (let turn = 0; turn < numTurns; turn++) {
-      speakers.forEach((speaker, idx) => {
-        mockMessages.push({
-          speaker: speaker,
-          text: `Turn ${turn + 1}: This is ${speaker}'s perspective on "${topic}". Each personality would provide their unique viewpoint based on their traits and style.`,
-          timestamp: new Date()
-        })
-      })
-    }
-
-    // Simulate streaming
-    let index = 0
-    const interval = setInterval(() => {
-      if (index < mockMessages.length) {
-        setMessages(prev => [...prev, mockMessages[index]])
-        index++
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-      } else {
-        clearInterval(interval)
-      }
-    }, 1000)
   }
 
   const getPersonalityColor = (key: string) => {
@@ -139,7 +134,11 @@ function DebateArena({ personalities, onClose }: Props) {
           </div>
         )}
 
-        {messages.length === 0 ? (
+        {loading ? (
+          <div className="loading-container">
+            <div className="loading">Loading personalities...</div>
+          </div>
+        ) : messages.length === 0 ? (
           <div className="debate-setup">
             <div className="setup-section">
               <h3>Select Participants (2-5)</h3>
@@ -182,13 +181,13 @@ function DebateArena({ personalities, onClose }: Props) {
             </div>
 
             <div className="setup-section">
-              <h3>Number of Turns</h3>
+              <h3>Number of Rounds</h3>
               <div className="turns-selector">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
-                    className={`turn-button ${numTurns === n ? 'selected' : ''}`}
-                    onClick={() => setNumTurns(n)}
+                    className={`turn-button ${rounds === n ? 'selected' : ''}`}
+                    onClick={() => setRounds(n)}
                     disabled={isDebating}
                   >
                     {n}
@@ -209,26 +208,24 @@ function DebateArena({ personalities, onClose }: Props) {
           <div className="debate-messages">
             <div className="debate-topic-banner">
               <h3>Topic: {topic}</h3>
-              <p>{selectedPersonalities.length} participants • {numTurns} turns each</p>
+              <p>{selectedPersonalities.length} participants • {rounds} rounds each</p>
             </div>
 
             <div className="messages-container">
               {messages.map((msg, idx) => {
-                const personality = personalities.find(p => p.name === msg.speaker)
+                const personality = personalities.find(p => p.key === msg.personality_key)
                 return (
                   <div key={idx} className="debate-message">
                     <div
                       className="speaker-avatar"
-                      style={{ background: getPersonalityColor(personality?.key || '') }}
+                      style={{ background: getPersonalityColor(msg.personality_key) }}
                     >
                       {msg.speaker.charAt(0)}
                     </div>
                     <div className="message-content">
                       <div className="message-header">
                         <span className="speaker-name">{msg.speaker}</span>
-                        <span className="message-time">
-                          {msg.timestamp.toLocaleTimeString()}
-                        </span>
+                        <span className="message-round">Round {msg.round}</span>
                       </div>
                       <div className="message-text">{msg.text}</div>
                     </div>

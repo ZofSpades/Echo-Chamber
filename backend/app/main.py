@@ -14,6 +14,7 @@ from config import settings
 from app.api.conversations import router as conversations_router
 from app.api.websocket import router as websocket_router
 from app.api.voices import router as voices_router
+from app.api.debates import router as debates_router
 
 # Create FastAPI app
 app = FastAPI(
@@ -36,6 +37,7 @@ app.add_middleware(
 app.include_router(conversations_router, prefix="/api/v1")
 app.include_router(websocket_router)
 app.include_router(voices_router, prefix="/api/v1")
+app.include_router(debates_router, prefix="/api/v1")
 
 # Mount static files for audio
 os.makedirs("../data/audio", exist_ok=True)

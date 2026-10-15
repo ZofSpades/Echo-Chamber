@@ -43,6 +43,16 @@
   background-clip: text;
 }
 
+.loading-container {
+  padding: 3rem;
+  text-align: center;
+}
+
+.loading-container .loading {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.1rem;
+}
+
 .debate-setup {
   padding: 2rem;
   overflow-y: auto;
@@ -254,9 +264,12 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-.message-time {
+.message-round {
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
 }
 
 .message-text {
