@@ -151,6 +151,7 @@ async def websocket_conversation(
             if message_type == "text":
                 # Handle text message
                 user_text = data.get("data")
+                voice_id = data.get("voice_id")  # Optional voice selection
                 
                 # Save user message
                 user_msg = Message(
@@ -179,12 +180,21 @@ async def websocket_conversation(
                     }
                 })
                 
-                # Synthesize audio
+                # Synthesize audio with optional voice selection
                 audio_dir = f"../data/audio/conversations/{conversation_id}"
                 os.makedirs(audio_dir, exist_ok=True)
                 audio_path = f"{audio_dir}/ws_response_{int(time.time())}.mp3"
                 
-                tts.synthesize(ai_response, audio_path)
+                # Use selected voice if provided
+                voice_name = None
+                if voice_id:
+                    # Get voice from database
+                    from app.models.voice import Voice
+                    voice = db.query(Voice).filter_by(id=UUID(voice_id)).first()
+                    if voice:
+                        voice_name = voice.name
+                
+                tts.synthesize(ai_response, audio_path, voice_name=voice_name)
                 
                 # Read audio file and send as base64
                 with open(audio_path, "rb") as f:
@@ -286,9 +296,18 @@ async def websocket_conversation(
                     }
                 })
                 
-                # Synthesize audio
+                # Synthesize audio with optional voice selection
+                voice_id = data.get("voice_id")  # Optional voice selection
+                voice_name = None
+                if voice_id:
+                    # Get voice from database
+                    from app.models.voice import Voice
+                    voice = db.query(Voice).filter_by(id=UUID(voice_id)).first()
+                    if voice:
+                        voice_name = voice.name
+                
                 audio_path = f"{audio_dir}/ws_response_{int(time.time())}.mp3"
-                tts.synthesize(ai_response, audio_path)
+                tts.synthesize(ai_response, audio_path, voice_name=voice_name)
                 
                 # Send audio
                 with open(audio_path, "rb") as f:

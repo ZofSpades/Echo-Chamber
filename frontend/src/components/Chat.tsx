@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Conversation, Personality, Message, WebSocketMessage } from '../types'
 import { useAudioRecorder } from '../hooks/useAudioRecorder'
 import AudioWaveform from './AudioWaveform'
+import VoiceSelector from './VoiceSelector'
 import './Chat.css'
 
 interface Props {
@@ -17,6 +18,7 @@ function Chat({ conversation, personality, onEnd }: Props) {
   const [isProcessing, setIsProcessing] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string | null>(null)
   
   const wsRef = useRef<WebSocket | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -189,10 +191,11 @@ function Chat({ conversation, personality, onEnd }: Props) {
     }
     setMessages(prev => [...prev, userMsg])
 
-    // Send via WebSocket
+    // Send via WebSocket with optional voice_id
     wsRef.current?.send(JSON.stringify({
       type: 'text',
-      data: inputText
+      data: inputText,
+      voice_id: selectedVoiceId
     }))
 
     setInputText('')
@@ -210,10 +213,11 @@ function Chat({ conversation, personality, onEnd }: Props) {
       // Convert blob to base64
       const base64Audio = await blobToBase64(blob)
 
-      // Send via WebSocket
+      // Send via WebSocket with optional voice_id
       wsRef.current?.send(JSON.stringify({
         type: 'audio',
-        data: base64Audio
+        data: base64Audio,
+        voice_id: selectedVoiceId
       }))
 
       setStatus('Transcribing...')
@@ -256,7 +260,13 @@ function Chat({ conversation, personality, onEnd }: Props) {
           </h2>
           <p>{personality?.background}</p>
         </div>
-        <button className="end-button" onClick={onEnd}>End Chat</button>
+        <div className="chat-header-controls">
+          <VoiceSelector 
+            selectedVoiceId={selectedVoiceId}
+            onSelect={setSelectedVoiceId}
+          />
+          <button className="end-button" onClick={onEnd}>End Chat</button>
+        </div>
       </div>
 
       {error && (

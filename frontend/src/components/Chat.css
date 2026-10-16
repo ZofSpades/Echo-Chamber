@@ -34,6 +34,12 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
+.chat-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .status-badge {
   font-size: 0.75rem;
   padding: 0.25rem 0.75rem;
@@ -61,6 +67,7 @@
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .end-button:hover {
