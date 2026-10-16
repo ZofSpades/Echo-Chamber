@@ -16,6 +16,7 @@
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
+  position: relative;
 }
 
 .personality-card:hover {
@@ -28,6 +29,17 @@
   background: rgba(102, 126, 234, 0.2);
   border-color: #667eea;
   box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+}
+
+.personality-card.create-card {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.personality-card.create-card:hover {
+  border-color: rgba(102, 126, 234, 0.6);
+  background: rgba(102, 126, 234, 0.1);
 }
 
 .personality-icon {
@@ -70,4 +82,58 @@
   text-align: center;
   padding: 2rem;
   color: rgba(255, 255, 255, 0.5);
+}
+
+.personality-actions {
+  display: flex;
+  gap: 0.5rem;
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.personality-card:hover .action-btn {
+  opacity: 1;
+}
+
+.action-btn:hover {
+  transform: scale(1.1);
+}
+
+.action-btn.edit {
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.action-btn.edit:hover {
+  background: rgba(59, 130, 246, 0.3);
+}
+
+.action-btn.delete {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.action-btn.delete:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

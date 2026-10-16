@@ -4,6 +4,7 @@ export interface Personality {
   traits: string[]
   style: string
   background: string
+  is_default?: boolean
 }
 
 export interface Conversation {

@@ -15,6 +15,7 @@ from app.api.conversations import router as conversations_router
 from app.api.websocket import router as websocket_router
 from app.api.voices import router as voices_router
 from app.api.debates import router as debates_router
+from app.api.personalities import router as personalities_router
 
 # Create FastAPI app
 app = FastAPI(
@@ -38,6 +39,7 @@ app.include_router(conversations_router, prefix="/api/v1")
 app.include_router(websocket_router)
 app.include_router(voices_router, prefix="/api/v1")
 app.include_router(debates_router, prefix="/api/v1")
+app.include_router(personalities_router, prefix="/api/v1")
 
 # Mount static files for audio
 os.makedirs("../data/audio", exist_ok=True)
@@ -52,6 +54,13 @@ async def startup_event():
     # Initialize database (optional - only if using SQLite or file-based)
     # from app.database import init_db
     # init_db()
+    
+    # Load custom personalities
+    from app.api.personalities import pm
+    import os
+    filepath = "../data/custom_personalities.json"
+    if os.path.exists(filepath):
+        pm.load_from_file(filepath)
     
     print("✓ API ready!")
 

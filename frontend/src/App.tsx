@@ -99,6 +99,7 @@ function App() {
                 personalities={personalities}
                 selected={selectedPersonality}
                 onSelect={setSelectedPersonality}
+                onUpdate={fetchPersonalities}
               />
               <button
                 className="start-button"
