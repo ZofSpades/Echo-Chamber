@@ -4,6 +4,7 @@ import Chat from './components/Chat'
 import PersonalitySelector from './components/PersonalitySelector'
 import VoiceLibrary from './components/VoiceLibrary'
 import DebateArena from './components/DebateArena'
+import LoadingSpinner from './components/LoadingSpinner'
 import { Personality, Conversation } from './types'
 
 function App() {
@@ -11,6 +12,7 @@ function App() {
   const [selectedPersonality, setSelectedPersonality] = useState<string>('assistant')
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [loading, setLoading] = useState(false)
+  const [loadingPersonalities, setLoadingPersonalities] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showVoiceLibrary, setShowVoiceLibrary] = useState(false)
   const [showDebateArena, setShowDebateArena] = useState(false)
@@ -21,6 +23,7 @@ function App() {
   }, [])
 
   const fetchPersonalities = async () => {
+    setLoadingPersonalities(true)
     try {
       const response = await fetch('/api/v1/personalities')
       const data = await response.json()
@@ -28,6 +31,8 @@ function App() {
     } catch (err) {
       console.error('Failed to fetch personalities:', err)
       setError('Failed to load personalities')
+    } finally {
+      setLoadingPersonalities(false)
     }
   }
 
@@ -91,7 +96,9 @@ function App() {
       )}
 
       <main className="app-main">
-        {!conversation ? (
+        {loadingPersonalities ? (
+          <LoadingSpinner size="large" text="Loading personalities..." fullscreen={false} />
+        ) : !conversation ? (
           <div className="setup-container">
             <div className="setup-card">
               <h2>Choose Your AI Personality</h2>
@@ -104,9 +111,9 @@ function App() {
               <button
                 className="start-button"
                 onClick={startConversation}
-                disabled={loading}
+                disabled={loading || personalities.length === 0}
               >
-                {loading ? 'Starting...' : 'Start Conversation'}
+                {loading ? '⏳ Starting...' : 'Start Conversation'}
               </button>
             </div>
           </div>
@@ -120,7 +127,7 @@ function App() {
       </main>
 
       <footer className="app-footer">
-        <p>Built with ❤️ and ML | Phase 3 Development</p>
+        <p>Built with ❤️ and ML | Phase 4: Polish & Optimization</p>
       </footer>
 
       {showVoiceLibrary && (
