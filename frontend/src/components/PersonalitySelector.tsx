@@ -58,9 +58,8 @@ function PersonalitySelector({ personalities, selected, onSelect, onUpdate }: Pr
       }
 
       onUpdate()
-    } catch (err) {
-      console.error('Failed to delete personality:', err)
-      alert('Failed to delete personality')
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete personality. Please try again.')
     } finally {
       setDeletingKey(null)
     }

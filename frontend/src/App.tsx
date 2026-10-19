@@ -5,6 +5,7 @@ import PersonalitySelector from './components/PersonalitySelector'
 import VoiceLibrary from './components/VoiceLibrary'
 import DebateArena from './components/DebateArena'
 import LoadingSpinner from './components/LoadingSpinner'
+import ErrorMessage from './components/ErrorMessage'
 import { Personality, Conversation } from './types'
 
 function App() {
@@ -24,13 +25,16 @@ function App() {
 
   const fetchPersonalities = async () => {
     setLoadingPersonalities(true)
+    setError(null)
     try {
       const response = await fetch('/api/v1/personalities')
+      if (!response.ok) {
+        throw new Error('Unable to load AI personalities. Please refresh the page.')
+      }
       const data = await response.json()
       setPersonalities(data)
-    } catch (err) {
-      console.error('Failed to fetch personalities:', err)
-      setError('Failed to load personalities')
+    } catch (err: any) {
+      setError(err.message || 'Unable to connect to server. Please check your connection.')
     } finally {
       setLoadingPersonalities(false)
     }
@@ -51,13 +55,15 @@ function App() {
         })
       })
       
-      if (!response.ok) throw new Error('Failed to create conversation')
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Unable to start conversation. Please try again.')
+      }
       
       const data = await response.json()
       setConversation(data)
-    } catch (err) {
-      console.error('Failed to start conversation:', err)
-      setError('Failed to start conversation')
+    } catch (err: any) {
+      setError(err.message || 'Unable to start conversation. Please check your connection.')
     } finally {
       setLoading(false)
     }
@@ -89,10 +95,11 @@ function App() {
       </header>
 
       {error && (
-        <div className="error-banner">
-          {error}
-          <button onClick={() => setError(null)}>✕</button>
-        </div>
+        <ErrorMessage 
+          message={error} 
+          onDismiss={() => setError(null)}
+          type="error"
+        />
       )}
 
       <main className="app-main">

@@ -59,9 +59,8 @@ export const useAudioRecorder = (): UseAudioRecorderReturn => {
       mediaRecorder.start()
       setIsRecording(true)
       
-    } catch (err) {
-      console.error('Failed to start recording:', err)
-      setError('Failed to access microphone. Please check permissions.')
+    } catch (err: any) {
+      setError('Unable to access microphone. Please check your browser permissions.')
       setIsRecording(false)
     }
   }, [])

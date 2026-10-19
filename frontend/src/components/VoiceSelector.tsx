@@ -37,7 +37,7 @@ function VoiceSelector({ selectedVoiceId, onSelect }: Props) {
       const data = await response.json()
       setVoices(data)
     } catch (err) {
-      console.error('Failed to fetch voices:', err)
+      // Silently fail - voices are optional
     } finally {
       setLoading(false)
     }

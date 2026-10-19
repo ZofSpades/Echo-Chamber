@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import ErrorMessage from './ErrorMessage'
 import './PersonalityEditor.css'
 
 interface Personality {
@@ -51,12 +52,12 @@ function PersonalityEditor({ personality, onClose, onSave }: Props) {
 
     // Validation
     if (!key && !isEditMode) {
-      setError('Key is required')
+      setError('Please enter a unique key for this personality')
       return
     }
 
     if (!name.trim()) {
-      setError('Name is required')
+      setError('Please enter a name for this personality')
       return
     }
 
@@ -66,22 +67,22 @@ function PersonalityEditor({ personality, onClose, onSave }: Props) {
       .filter(t => t.length > 0)
 
     if (traits.length === 0) {
-      setError('At least one trait is required')
+      setError('Please add at least one personality trait')
       return
     }
 
     if (traits.length > 10) {
-      setError('Maximum 10 traits allowed')
+      setError('Maximum 10 traits allowed. Please remove some traits.')
       return
     }
 
     if (!style.trim()) {
-      setError('Style is required')
+      setError('Please describe the speaking style')
       return
     }
 
     if (!background.trim()) {
-      setError('Background is required')
+      setError('Please provide a background for this personality')
       return
     }
 
@@ -116,15 +117,14 @@ function PersonalityEditor({ personality, onClose, onSave }: Props) {
       }
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.detail || 'Failed to save personality')
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Unable to save personality. Please try again.')
       }
 
       onSave()
       onClose()
     } catch (err: any) {
-      console.error('Failed to save personality:', err)
-      setError(err.message || 'Failed to save personality')
+      setError(err.message || 'Unable to save personality. Please try again.')
     } finally {
       setIsSaving(false)
     }
@@ -139,10 +139,10 @@ function PersonalityEditor({ personality, onClose, onSave }: Props) {
         </div>
 
         {error && (
-          <div className="error-message">
-            {error}
-            <button onClick={() => setError(null)}>✕</button>
-          </div>
+          <ErrorMessage 
+            message={error} 
+            onDismiss={() => setError(null)} 
+          />
         )}
 
         <div className="personality-editor-content">

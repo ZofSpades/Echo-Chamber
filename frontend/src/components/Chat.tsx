@@ -3,6 +3,7 @@ import { Conversation, Personality, Message, WebSocketMessage } from '../types'
 import { useAudioRecorder } from '../hooks/useAudioRecorder'
 import AudioWaveform from './AudioWaveform'
 import VoiceSelector from './VoiceSelector'
+import ErrorMessage from './ErrorMessage'
 import './Chat.css'
 
 interface Props {
@@ -39,32 +40,27 @@ function Chat({ conversation, personality, onEnd }: Props) {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const wsUrl = `${protocol}//${window.location.host}/ws/conversation/${conversation.id}`
     
-    console.log('Connecting to WebSocket:', wsUrl)
     const ws = new WebSocket(wsUrl)
     wsRef.current = ws
 
     ws.onopen = () => {
-      console.log('WebSocket connected')
       setIsConnected(true)
       setError(null)
     }
 
     ws.onmessage = (event) => {
       const wsMessage: WebSocketMessage = JSON.parse(event.data)
-      console.log('WebSocket message:', wsMessage)
-      
       handleWebSocketMessage(wsMessage)
     }
 
     ws.onerror = (error) => {
-      console.error('WebSocket error:', error)
-      setError('Connection error. Please try again.')
+      setError('Connection lost. Please check your network and refresh the page.')
       setIsConnected(false)
     }
 
     ws.onclose = () => {
-      console.log('WebSocket closed')
       setIsConnected(false)
+      setStatus('Disconnected')
     }
 
     // Cleanup on unmount
@@ -159,10 +155,12 @@ function Chat({ conversation, personality, onEnd }: Props) {
       
       if (audioRef.current) {
         audioRef.current.src = audioUrl
-        audioRef.current.play()
+        audioRef.current.play().catch(() => {
+          setError('Unable to play audio. Please check your audio settings.')
+        })
       }
     } catch (err) {
-      console.error('Failed to play audio:', err)
+      setError('Unable to play audio response. Please try again.')
     }
   }
 
@@ -221,9 +219,8 @@ function Chat({ conversation, personality, onEnd }: Props) {
       }))
 
       setStatus('Transcribing...')
-    } catch (err) {
-      console.error('Failed to send audio:', err)
-      setError('Failed to send audio message')
+    } catch (err: any) {
+      setError('Unable to send audio message. Please try again.')
       setIsProcessing(false)
     }
   }
@@ -270,10 +267,10 @@ function Chat({ conversation, personality, onEnd }: Props) {
       </div>
 
       {error && (
-        <div className="chat-error">
-          {error}
-          <button onClick={() => setError(null)}>✕</button>
-        </div>
+        <ErrorMessage 
+          message={error} 
+          onDismiss={() => setError(null)} 
+        />
       )}
 
       <div className="messages-container">

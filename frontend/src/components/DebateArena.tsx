@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
+import LoadingSpinner from './LoadingSpinner'
+import ErrorMessage from './ErrorMessage'
 import './DebateArena.css'
 
 interface Personality {
@@ -38,13 +40,14 @@ function DebateArena({ onClose }: Props) {
   const fetchPersonalities = async () => {
     try {
       const response = await fetch('/api/v1/debates/personalities')
-      if (!response.ok) throw new Error('Failed to fetch personalities')
+      if (!response.ok) {
+        throw new Error('Unable to load personalities. Please try again.')
+      }
       
       const data = await response.json()
       setPersonalities(data)
-    } catch (err) {
-      console.error('Failed to fetch personalities:', err)
-      setError('Failed to load personalities')
+    } catch (err: any) {
+      setError(err.message || 'Unable to connect to server. Please check your connection.')
     } finally {
       setLoading(false)
     }
@@ -86,8 +89,8 @@ function DebateArena({ onClose }: Props) {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.detail || 'Debate failed')
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Unable to start debate. Please try again.')
       }
 
       const data = await response.json()
@@ -101,8 +104,7 @@ function DebateArena({ onClose }: Props) {
       }, 100)
 
     } catch (err: any) {
-      console.error('Debate error:', err)
-      setError(err.message || 'Failed to start debate')
+      setError(err.message || 'Unable to start debate. Please try again.')
     } finally {
       setIsDebating(false)
     }
@@ -128,16 +130,14 @@ function DebateArena({ onClose }: Props) {
         </div>
 
         {error && (
-          <div className="error-message">
-            {error}
-            <button onClick={() => setError(null)}>✕</button>
-          </div>
+          <ErrorMessage 
+            message={error} 
+            onDismiss={() => setError(null)} 
+          />
         )}
 
         {loading ? (
-          <div className="loading-container">
-            <div className="loading">Loading personalities...</div>
-          </div>
+          <LoadingSpinner size="medium" message="Loading personalities..." />
         ) : messages.length === 0 ? (
           <div className="debate-setup">
             <div className="setup-section">

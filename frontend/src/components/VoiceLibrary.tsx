@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import LoadingSpinner from './LoadingSpinner'
+import ErrorMessage from './ErrorMessage'
 import './VoiceLibrary.css'
 
 interface Voice {
@@ -42,13 +44,14 @@ function VoiceLibrary({ onClose }: Props) {
     
     try {
       const response = await fetch('/api/v1/voices/')
-      if (!response.ok) throw new Error('Failed to fetch voices')
+      if (!response.ok) {
+        throw new Error('Unable to load voice library. Please try again.')
+      }
       
       const data = await response.json()
       setVoices(data)
-    } catch (err) {
-      console.error('Failed to fetch voices:', err)
-      setError('Failed to load voices')
+    } catch (err: any) {
+      setError(err.message || 'Unable to connect to server. Please check your connection.')
     } finally {
       setLoading(false)
     }
@@ -57,6 +60,19 @@ function VoiceLibrary({ onClose }: Props) {
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('File size must be less than 10MB')
+      return
+    }
+
+    // Validate file type
+    const validTypes = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/mp4', 'audio/flac']
+    if (!validTypes.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|webm|m4a|flac)$/i)) {
+      setError('Please upload a valid audio file (MP3, WAV, OGG, WebM, M4A, or FLAC)')
+      return
+    }
 
     setUploading(true)
     setError(null)
@@ -70,16 +86,18 @@ function VoiceLibrary({ onClose }: Props) {
         body: formData
       })
 
-      if (!response.ok) throw new Error('Upload failed')
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Upload failed. Please try again.')
+      }
 
       await fetchVoices()
       
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
-    } catch (err) {
-      console.error('Failed to upload voice:', err)
-      setError('Failed to upload voice sample')
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload voice. Please try again.')
     } finally {
       setUploading(false)
     }
@@ -88,21 +106,27 @@ function VoiceLibrary({ onClose }: Props) {
   const handleDelete = async (voiceId: string) => {
     if (!confirm('Are you sure you want to delete this voice?')) return
 
+    setError(null)
+    
     try {
       const response = await fetch(`/api/v1/voices/${voiceId}`, {
         method: 'DELETE'
       })
 
-      if (!response.ok) throw new Error('Delete failed')
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Unable to delete voice. Please try again.')
+      }
 
       await fetchVoices()
-    } catch (err) {
-      console.error('Failed to delete voice:', err)
-      setError('Failed to delete voice')
+    } catch (err: any) {
+      setError(err.message || 'Unable to delete voice. Please try again.')
     }
   }
 
   const handlePreview = async (voiceId: string) => {
+    setError(null)
+    
     try {
       // Stop current playback if any
       if (audioRef.current) {
@@ -127,15 +151,13 @@ function VoiceLibrary({ onClose }: Props) {
       }
 
       audio.onerror = () => {
-        console.error('Failed to play audio')
-        setError('Failed to play voice preview')
+        setError('Unable to play voice preview. The audio file may be corrupted.')
         setPlayingId(null)
       }
 
       await audio.play()
-    } catch (err) {
-      console.error('Failed to preview voice:', err)
-      setError('Failed to play voice preview')
+    } catch (err: any) {
+      setError(err.message || 'Unable to play voice preview. Please try again.')
       setPlayingId(null)
     }
   }
@@ -149,10 +171,10 @@ function VoiceLibrary({ onClose }: Props) {
         </div>
 
         {error && (
-          <div className="error-message">
-            {error}
-            <button onClick={() => setError(null)}>✕</button>
-          </div>
+          <ErrorMessage 
+            message={error} 
+            onDismiss={() => setError(null)} 
+          />
         )}
 
         <div className="voice-library-content">
@@ -168,18 +190,18 @@ function VoiceLibrary({ onClose }: Props) {
             <button
               className="upload-button"
               onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
+              disabled={uploading || loading}
             >
               {uploading ? '⏳ Uploading...' : '📤 Upload Voice Sample'}
             </button>
             <p className="upload-hint">
-              Upload a 10-30 second audio sample in MP3, WAV, or other format
+              Upload a 10-30 second audio sample (max 10MB) in MP3, WAV, or other format
             </p>
           </div>
 
           <div className="voices-list">
             {loading ? (
-              <div className="loading">Loading voices...</div>
+              <LoadingSpinner size="medium" message="Loading voice library..." />
             ) : voices.length === 0 ? (
               <div className="empty-state">
                 <p>No voices yet. Upload your first voice sample!</p>
@@ -201,6 +223,7 @@ function VoiceLibrary({ onClose }: Props) {
                       className={`action-button preview ${playingId === voice.id ? 'playing' : ''}`}
                       onClick={() => handlePreview(voice.id)}
                       title={playingId === voice.id ? 'Stop preview' : 'Preview voice'}
+                      disabled={uploading}
                     >
                       {playingId === voice.id ? '⏸️' : '▶️'}
                     </button>
@@ -208,6 +231,7 @@ function VoiceLibrary({ onClose }: Props) {
                       className="action-button delete"
                       onClick={() => handleDelete(voice.id)}
                       title="Delete voice"
+                      disabled={uploading}
                     >
                       🗑️
                     </button>
