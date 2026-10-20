@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import './LoadingSpinner.css'
 
 interface Props {
@@ -28,4 +29,4 @@ function LoadingSpinner({ size = 'medium', text, fullscreen = false }: Props) {
   )
 }
 
-export default LoadingSpinner
+export default memo(LoadingSpinner)

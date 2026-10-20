@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, memo } from 'react'
 import './VoiceSelector.css'
 
 interface Voice {
@@ -21,13 +21,7 @@ function VoiceSelector({ selectedVoiceId, onSelect }: Props) {
   const [loading, setLoading] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchVoices()
-    }
-  }, [isOpen])
-
-  const fetchVoices = async () => {
+  const fetchVoices = useCallback(async () => {
     setLoading(true)
     
     try {
@@ -41,12 +35,18 @@ function VoiceSelector({ selectedVoiceId, onSelect }: Props) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  const handleSelect = (voiceId: string | null) => {
+  const handleSelect = useCallback((voiceId: string | null) => {
     onSelect(voiceId)
     setIsOpen(false)
-  }
+  }, [onSelect])
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchVoices()
+    }
+  }, [isOpen, fetchVoices])
 
   const selectedVoice = voices.find(v => v.id === selectedVoiceId)
 
@@ -124,4 +124,4 @@ function VoiceSelector({ selectedVoiceId, onSelect }: Props) {
   )
 }
 
-export default VoiceSelector
+export default memo(VoiceSelector)

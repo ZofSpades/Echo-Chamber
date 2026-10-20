@@ -8,7 +8,7 @@ interface Personality {
   traits: string[]
   style: string
   background: string
-  is_default: boolean
+  is_default?: boolean
 }
 
 interface Props {
@@ -37,11 +37,6 @@ function PersonalityEditor({ personality, onClose, onSave }: Props) {
       setBackground(personality.background)
     }
   }, [personality])
-
-  const validateKey = (value: string): boolean => {
-    // Only lowercase letters and underscores
-    return /^[a-z_]+$/.test(value)
-  }
 
   const handleKeyChange = (value: string) => {
     setKey(value.toLowerCase().replace(/[^a-z_]/g, ''))

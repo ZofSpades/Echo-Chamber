@@ -33,7 +33,6 @@ function VoiceLibrary({ onClose }: Props) {
     return () => {
       if (audioRef.current) {
         audioRef.current.pause()
-        audioRef.current = null
       }
     }
   }, [])
@@ -142,7 +141,9 @@ function VoiceLibrary({ onClose }: Props) {
 
       // Create new audio element and play
       const audio = new Audio(`/api/v1/voices/${voiceId}/preview`)
-      audioRef.current = audio
+      if (audioRef.current) {
+        audioRef.current.src = audio.src
+      }
       
       setPlayingId(voiceId)
 
@@ -155,7 +156,9 @@ function VoiceLibrary({ onClose }: Props) {
         setPlayingId(null)
       }
 
-      await audio.play()
+      if (audioRef.current) {
+        await audioRef.current.play()
+      }
     } catch (err: any) {
       setError(err.message || 'Unable to play voice preview. Please try again.')
       setPlayingId(null)
@@ -201,7 +204,7 @@ function VoiceLibrary({ onClose }: Props) {
 
           <div className="voices-list">
             {loading ? (
-              <LoadingSpinner size="medium" message="Loading voice library..." />
+              <LoadingSpinner size="medium" text="Loading voice library..." />
             ) : voices.length === 0 ? (
               <div className="empty-state">
                 <p>No voices yet. Upload your first voice sample!</p>

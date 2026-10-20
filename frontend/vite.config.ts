@@ -17,4 +17,18 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // Enable minification with esbuild (faster than terser)
+    minify: 'esbuild',
+    // Enable code splitting
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+        },
+      },
+    },
+    // Optimize chunk size
+    chunkSizeWarningLimit: 600,
+  },
 })

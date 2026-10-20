@@ -53,7 +53,7 @@ function Chat({ conversation, personality, onEnd }: Props) {
       handleWebSocketMessage(wsMessage)
     }
 
-    ws.onerror = (error) => {
+    ws.onerror = () => {
       setError('Connection lost. Please check your network and refresh the page.')
       setIsConnected(false)
     }

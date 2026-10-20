@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, memo } from 'react'
 import './AudioWaveform.css'
 
 interface Props {
@@ -61,4 +61,4 @@ function AudioWaveform({ isRecording }: Props) {
   )
 }
 
-export default AudioWaveform
+export default memo(AudioWaveform)

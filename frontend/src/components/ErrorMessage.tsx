@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import './ErrorMessage.css'
 
 interface Props {
@@ -28,4 +29,4 @@ function ErrorMessage({ message, onDismiss, type = 'error' }: Props) {
   )
 }
 
-export default ErrorMessage
+export default memo(ErrorMessage)

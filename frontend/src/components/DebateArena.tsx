@@ -137,7 +137,7 @@ function DebateArena({ onClose }: Props) {
         )}
 
         {loading ? (
-          <LoadingSpinner size="medium" message="Loading personalities..." />
+          <LoadingSpinner size="medium" text="Loading personalities..." />
         ) : messages.length === 0 ? (
           <div className="debate-setup">
             <div className="setup-section">
@@ -213,7 +213,6 @@ function DebateArena({ onClose }: Props) {
 
             <div className="messages-container">
               {messages.map((msg, idx) => {
-                const personality = personalities.find(p => p.key === msg.personality_key)
                 return (
                   <div key={idx} className="debate-message">
                     <div
