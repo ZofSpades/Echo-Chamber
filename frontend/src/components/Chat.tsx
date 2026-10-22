@@ -247,13 +247,13 @@ function Chat({ conversation, personality, onEnd }: Props) {
   }
 
   return (
-    <div className="chat-container">
+    <div className="chat-container" role="main" aria-label="Chat conversation">
       <div className="chat-header">
         <div className="chat-info">
-          <h2>
+          <h2 id="chat-title">
             {personality?.name || 'AI Assistant'}
-            {!isConnected && <span className="status-badge disconnected">Disconnected</span>}
-            {isConnected && <span className="status-badge connected">Connected</span>}
+            {!isConnected && <span className="status-badge disconnected" role="status" aria-live="polite">Disconnected</span>}
+            {isConnected && <span className="status-badge connected" role="status" aria-live="polite">Connected</span>}
           </h2>
           <p>{personality?.background}</p>
         </div>
@@ -262,7 +262,13 @@ function Chat({ conversation, personality, onEnd }: Props) {
             selectedVoiceId={selectedVoiceId}
             onSelect={setSelectedVoiceId}
           />
-          <button className="end-button" onClick={onEnd}>End Chat</button>
+          <button 
+            className="end-button" 
+            onClick={onEnd}
+            aria-label="End chat conversation"
+          >
+            End Chat
+          </button>
         </div>
       </div>
 
@@ -273,9 +279,15 @@ function Chat({ conversation, personality, onEnd }: Props) {
         />
       )}
 
-      <div className="messages-container">
+      <div 
+        className="messages-container" 
+        role="log" 
+        aria-live="polite" 
+        aria-label="Chat messages"
+        aria-labelledby="chat-title"
+      >
         {messages.length === 0 && (
-          <div className="empty-state">
+          <div className="empty-state" role="status">
             <p>👋 Say hello to start the conversation!</p>
           </div>
         )}
@@ -308,10 +320,10 @@ function Chat({ conversation, personality, onEnd }: Props) {
         ))}
         
         {isProcessing && (
-          <div className="message ai processing">
-            <div className="message-avatar">🤖</div>
+          <div className="message ai processing" role="status" aria-live="polite" aria-label="AI is thinking">
+            <div className="message-avatar" aria-hidden="true">🤖</div>
             <div className="message-content">
-              <div className="typing-indicator">
+              <div className="typing-indicator" aria-label="Typing indicator">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -324,8 +336,10 @@ function Chat({ conversation, personality, onEnd }: Props) {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="chat-input-container">
+      <div className="chat-input-container" role="form" aria-label="Message input form">
+        <label htmlFor="chat-input" className="visually-hidden">Type your message</label>
         <textarea
+          id="chat-input"
           className="chat-input"
           placeholder={isRecording ? "Recording..." : "Type your message..."}
           value={inputText}
@@ -333,12 +347,19 @@ function Chat({ conversation, personality, onEnd }: Props) {
           onKeyPress={handleKeyPress}
           disabled={!isConnected || isProcessing || isRecording}
           rows={1}
+          aria-label="Message input"
+          aria-describedby="chat-input-hint"
         />
+        <span id="chat-input-hint" className="visually-hidden">
+          Press Enter to send, Shift+Enter for new line
+        </span>
         <button
           className={`mic-button ${isRecording ? 'recording' : ''}`}
           onClick={isRecording ? stopRecording : startRecording}
           disabled={!isConnected || isProcessing}
           title={isRecording ? "Stop recording" : "Start recording"}
+          aria-label={isRecording ? "Stop voice recording" : "Start voice recording"}
+          aria-pressed={isRecording}
         >
           {isRecording ? '⏹️' : '🎤'}
         </button>
@@ -346,6 +367,7 @@ function Chat({ conversation, personality, onEnd }: Props) {
           className="send-button"
           onClick={sendMessage}
           disabled={!inputText.trim() || !isConnected || isProcessing || isRecording}
+          aria-label="Send message"
         >
           Send
         </button>

@@ -122,11 +122,17 @@ function DebateArena({ onClose }: Props) {
   }
 
   return (
-    <div className="debate-arena-overlay">
+    <div className="debate-arena-overlay" role="dialog" aria-modal="true" aria-labelledby="debate-arena-title">
       <div className="debate-arena-modal">
         <div className="debate-arena-header">
-          <h2>🎭 Debate Arena</h2>
-          <button className="close-button" onClick={onClose}>✕</button>
+          <h2 id="debate-arena-title">🎭 Debate Arena</h2>
+          <button 
+            className="close-button" 
+            onClick={onClose}
+            aria-label="Close debate arena"
+          >
+            ✕
+          </button>
         </div>
 
         {error && (

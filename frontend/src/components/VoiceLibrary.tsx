@@ -166,11 +166,17 @@ function VoiceLibrary({ onClose }: Props) {
   }
 
   return (
-    <div className="voice-library-overlay">
+    <div className="voice-library-overlay" role="dialog" aria-modal="true" aria-labelledby="voice-library-title">
       <div className="voice-library-modal">
         <div className="voice-library-header">
-          <h2>🎙️ Voice Library</h2>
-          <button className="close-button" onClick={onClose}>✕</button>
+          <h2 id="voice-library-title">🎙️ Voice Library</h2>
+          <button 
+            className="close-button" 
+            onClick={onClose}
+            aria-label="Close voice library"
+          >
+            ✕
+          </button>
         </div>
 
         {error && (
@@ -182,37 +188,43 @@ function VoiceLibrary({ onClose }: Props) {
 
         <div className="voice-library-content">
           <div className="upload-section">
+            <label htmlFor="voice-upload" className="visually-hidden">
+              Upload voice sample audio file
+            </label>
             <input
+              id="voice-upload"
               ref={fileInputRef}
               type="file"
               accept="audio/*"
               onChange={handleUpload}
               style={{ display: 'none' }}
               disabled={uploading}
+              aria-describedby="upload-hint"
             />
             <button
               className="upload-button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || loading}
+              aria-label="Upload voice sample"
             >
               {uploading ? '⏳ Uploading...' : '📤 Upload Voice Sample'}
             </button>
-            <p className="upload-hint">
+            <p id="upload-hint" className="upload-hint">
               Upload a 10-30 second audio sample (max 10MB) in MP3, WAV, or other format
             </p>
           </div>
 
-          <div className="voices-list">
+          <div className="voices-list" role="list" aria-label="Voice samples">
             {loading ? (
               <LoadingSpinner size="medium" text="Loading voice library..." />
             ) : voices.length === 0 ? (
-              <div className="empty-state">
+              <div className="empty-state" role="status">
                 <p>No voices yet. Upload your first voice sample!</p>
               </div>
             ) : (
               voices.map((voice) => (
-                <div key={voice.id} className="voice-card">
-                  <div className="voice-icon">🗣️</div>
+                <div key={voice.id} className="voice-card" role="listitem">
+                  <div className="voice-icon" aria-hidden="true">🗣️</div>
                   <div className="voice-info">
                     <h3>{voice.name}</h3>
                     {voice.description && <p className="voice-description">{voice.description}</p>}
@@ -227,6 +239,8 @@ function VoiceLibrary({ onClose }: Props) {
                       onClick={() => handlePreview(voice.id)}
                       title={playingId === voice.id ? 'Stop preview' : 'Preview voice'}
                       disabled={uploading}
+                      aria-label={playingId === voice.id ? `Stop playing ${voice.name}` : `Play preview of ${voice.name}`}
+                      aria-pressed={playingId === voice.id}
                     >
                       {playingId === voice.id ? '⏸️' : '▶️'}
                     </button>
@@ -235,6 +249,7 @@ function VoiceLibrary({ onClose }: Props) {
                       onClick={() => handleDelete(voice.id)}
                       title="Delete voice"
                       disabled={uploading}
+                      aria-label={`Delete ${voice.name}`}
                     >
                       🗑️
                     </button>

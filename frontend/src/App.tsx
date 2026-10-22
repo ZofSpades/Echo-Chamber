@@ -82,12 +82,14 @@ function App() {
           <button 
             className="header-button debate"
             onClick={() => setShowDebateArena(true)}
+            aria-label="Open debate arena"
           >
             🎭 Debate Arena
           </button>
           <button 
             className="header-button voice-library"
             onClick={() => setShowVoiceLibrary(true)}
+            aria-label="Open voice library"
           >
             🗣️ Voice Library
           </button>
@@ -102,13 +104,13 @@ function App() {
         />
       )}
 
-      <main className="app-main">
+      <main className="app-main" role="main">
         {loadingPersonalities ? (
           <LoadingSpinner size="large" text="Loading personalities..." fullscreen={false} />
         ) : !conversation ? (
           <div className="setup-container">
             <div className="setup-card">
-              <h2>Choose Your AI Personality</h2>
+              <h2 id="setup-heading">Choose Your AI Personality</h2>
               <PersonalitySelector
                 personalities={personalities}
                 selected={selectedPersonality}
@@ -119,6 +121,8 @@ function App() {
                 className="start-button"
                 onClick={startConversation}
                 disabled={loading || personalities.length === 0}
+                aria-label="Start conversation with selected personality"
+                aria-describedby="setup-heading"
               >
                 {loading ? '⏳ Starting...' : 'Start Conversation'}
               </button>
@@ -133,7 +137,7 @@ function App() {
         )}
       </main>
 
-      <footer className="app-footer">
+      <footer className="app-footer" role="contentinfo">
         <p>Built with ❤️ and ML | Phase 4: Polish & Optimization</p>
       </footer>
 
