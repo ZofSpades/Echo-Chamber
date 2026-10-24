@@ -12,10 +12,12 @@ The easiest way to verify everything works!
 
 **Terminal 1 - Backend (WSL):**
 ```bash
-cd /mnt/d/tts
-source backend/venv/bin/activate
-python -m uvicorn backend.main:app --reload --port 8000
+cd /mnt/d/tts/backend
+source venv/bin/activate
+python -m uvicorn app.main:app --reload --port 8000
 ```
+
+**Note:** Use `app.main:app` not `main:app` (main.py is in app/ subdirectory)
 
 **Terminal 2 - Frontend (PowerShell/CMD):**
 ```bash

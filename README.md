@@ -22,6 +22,10 @@ Echo Chamber is a **production-ready, accessible ML voice AI project** that comb
 - **♿ Fully Accessible** - WCAG 2.1 AA compliant (92% score)
 - **⚡ Performance Optimized** - 83% smaller bundle, lightning fast
 
+### ⚠️ Current Limitations (Phase 5 Features)
+- **AI Intelligence**: Currently uses mock responses (rule-based pattern matching). Connect OpenAI/Anthropic API for real conversations.
+- **Voice Cloning**: Uploaded voice samples are stored and analyzed but not used for TTS. Requires Coqui TTS/ElevenLabs integration.
+
 ---
 
 ## ✨ What Makes Echo Chamber Special
@@ -68,8 +72,10 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 # Start backend server
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+
+**Important:** Use `app.main:app` because main.py is in the app/ subdirectory!
 
 ### Frontend Setup
 ```bash
