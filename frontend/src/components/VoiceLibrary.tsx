@@ -139,14 +139,9 @@ function VoiceLibrary({ onClose }: Props) {
         return
       }
 
-      // Create new audio element and play
-      const audio = new Audio(`/api/v1/voices/${voiceId}/preview`)
-      if (audioRef.current) {
-        audioRef.current.src = audio.src
-      }
+      // Create audio element and set up handlers
+      const audio = audioRef.current || new Audio()
       
-      setPlayingId(voiceId)
-
       audio.onended = () => {
         setPlayingId(null)
       }
@@ -156,9 +151,10 @@ function VoiceLibrary({ onClose }: Props) {
         setPlayingId(null)
       }
 
-      if (audioRef.current) {
-        await audioRef.current.play()
-      }
+      // Set source and play
+      audio.src = `/api/v1/voices/${voiceId}/preview`
+      setPlayingId(voiceId)
+      await audio.play()
     } catch (err: any) {
       setError(err.message || 'Unable to play voice preview. Please try again.')
       setPlayingId(null)
