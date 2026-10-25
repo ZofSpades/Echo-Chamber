@@ -24,7 +24,7 @@ function VoiceLibrary({ onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [playingId, setPlayingId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const audioRef = useRef<HTMLAudioElement>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
     fetchVoices()
@@ -127,37 +127,43 @@ function VoiceLibrary({ onClose }: Props) {
     setError(null)
     
     try {
-      // Stop current playback if any
-      if (audioRef.current) {
+      // If clicking the same voice that's playing, stop it
+      if (playingId === voiceId && audioRef.current) {
         audioRef.current.pause()
         audioRef.current.currentTime = 0
-      }
-
-      // If clicking the same voice, toggle playback
-      if (playingId === voiceId) {
         setPlayingId(null)
         return
       }
 
-      // Create audio element and set up handlers
-      const audio = audioRef.current || new Audio()
+      // Stop any currently playing audio
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.currentTime = 0
+        audioRef.current.src = '' // Clear source to prevent memory leak
+      }
+
+      // Create new audio element
+      const audio = new Audio(`/api/v1/voices/${voiceId}/preview`)
       
       audio.onended = () => {
         setPlayingId(null)
+        audioRef.current = null
       }
 
       audio.onerror = () => {
         setError('Unable to play voice preview. The audio file may be corrupted.')
         setPlayingId(null)
+        audioRef.current = null
       }
 
-      // Set source and play
-      audio.src = `/api/v1/voices/${voiceId}/preview`
+      // Store reference and play
+      audioRef.current = audio
       setPlayingId(voiceId)
       await audio.play()
     } catch (err: any) {
       setError(err.message || 'Unable to play voice preview. Please try again.')
       setPlayingId(null)
+      audioRef.current = null
     }
   }
 
