@@ -13,6 +13,10 @@ transformers==4.35.0
 torch==2.1.0
 torchaudio==2.1.0
 
+# LLM APIs
+openai==1.6.1
+anthropic==0.8.1
+
 # Audio Processing
 librosa==0.10.1
 soundfile==0.12.1

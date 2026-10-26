@@ -1,6 +1,6 @@
 """
-Text-to-Speech using gTTS (Google Text-to-Speech) and pyttsx3
-Fallback for when Coqui TTS is not available
+Text-to-Speech with Voice Cloning Support
+Supports gTTS (fallback), pyttsx3 (offline), and Coqui TTS (voice cloning)
 """
 from gtts import gTTS
 import pyttsx3
@@ -13,20 +13,37 @@ from config import settings
 
 
 class TTSEngine:
-    """TTS Engine using gTTS and pyttsx3"""
+    """TTS Engine with Voice Cloning Support"""
     
-    def __init__(self, model_name: str = None):
+    def __init__(self, model_name: str = None, enable_cloning: bool = True):
         """
         Initialize TTS Engine
         
         Args:
-            model_name: TTS model name (not used with gTTS, kept for compatibility)
+            model_name: TTS model name
+            enable_cloning: Try to enable voice cloning (Coqui TTS)
         """
         self.model_name = model_name or "gTTS"
         self.voice_library = {}
-        self.use_online = True  # Try gTTS first, fallback to pyttsx3
+        self.use_online = True  # Try gTTS first
+        self.cloning_enabled = False
+        self.coqui_tts = None
         
         print(f"🔊 Initializing TTS engine '{self.model_name}'...")
+        
+        # Try to initialize Coqui TTS for voice cloning
+        if enable_cloning:
+            try:
+                from TTS.api import TTS as CoquiTTS
+                self.coqui_tts = CoquiTTS("tts_models/multilingual/multi-dataset/xtts_v2")
+                self.cloning_enabled = True
+                print(f"✓ Coqui TTS initialized - Voice cloning ENABLED! 🎙️")
+            except ImportError:
+                print(f"ℹ️  Coqui TTS not installed - voice cloning disabled")
+                print(f"   Install with: pip install TTS")
+            except Exception as e:
+                print(f"ℹ️  Coqui TTS initialization failed: {e}")
+                print(f"   Falling back to gTTS (no voice cloning)")
         
         # Try to initialize pyttsx3 as fallback
         try:
@@ -36,7 +53,8 @@ class TTSEngine:
             print(f"⚠️  Offline TTS not available: {e}")
             self.offline_engine = None
         
-        print(f"✓ TTS engine ready (gTTS + pyttsx3 fallback)")
+        engine_type = "Coqui TTS (voice cloning)" if self.cloning_enabled else "gTTS + pyttsx3 (generic)"
+        print(f"✓ TTS engine ready ({engine_type})")
     
     def add_voice(self, name: str, reference_audio_path: str) -> bool:
         """
@@ -70,12 +88,12 @@ class TTSEngine:
         speed: float = 1.0
     ) -> bool:
         """
-        Synthesize speech from text
+        Synthesize speech from text with optional voice cloning
         
         Args:
             text: Text to synthesize
             output_path: Output audio file path
-            voice_name: Name of voice from library (ignored for now)
+            voice_name: Name of voice from library (for cloning)
             language: Language code
             speed: Speech speed (1.0 = normal)
             
@@ -86,7 +104,26 @@ class TTSEngine:
             # Create output directory if needed
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             
-            # Try online TTS first (gTTS)
+            # Try voice cloning if enabled and voice provided
+            if self.cloning_enabled and voice_name and voice_name in self.voice_library:
+                try:
+                    reference_audio = self.voice_library[voice_name]
+                    print(f"🎙️ Cloning voice '{voice_name}' from: {reference_audio}")
+                    
+                    self.coqui_tts.tts_to_file(
+                        text=text,
+                        file_path=output_path,
+                        speaker_wav=reference_audio,
+                        language=language,
+                        speed=speed
+                    )
+                    
+                    print(f"✓ Voice cloned speech synthesized: {output_path}")
+                    return True
+                except Exception as e:
+                    print(f"⚠️  Voice cloning failed: {e}, falling back to gTTS")
+            
+            # Fallback to online TTS (gTTS)
             if self.use_online:
                 try:
                     tts = gTTS(text=text, lang=language, slow=(speed < 0.8))

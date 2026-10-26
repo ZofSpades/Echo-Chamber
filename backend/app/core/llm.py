@@ -24,7 +24,8 @@ class LLMEngine:
         """
         self.provider = provider
         self.api_key = api_key or os.getenv(f"{provider.upper()}_API_KEY")
-        self.conversation_history = []
+        self.conversation_history = {}  # Store by conversation_id
+        self.max_history = 10  # Keep last 10 messages per conversation
         
         print(f"🤖 Initializing LLM Engine (provider: {provider})...")
         
@@ -85,40 +86,50 @@ class LLMEngine:
         self,
         user_input: str,
         personality: Optional[Dict] = None,
-        emotion: Optional[str] = None
+        emotion: Optional[str] = None,
+        conversation_id: str = "default"
     ) -> str:
         """
-        Generate AI response with personality
+        Generate AI response with personality and context
         
         Args:
             user_input: User's text input
             personality: Personality configuration dict
             emotion: Detected emotion from user's voice
+            conversation_id: ID to track conversation context
             
         Returns:
             AI response text
         """
+        # Initialize conversation history if needed
+        if conversation_id not in self.conversation_history:
+            self.conversation_history[conversation_id] = []
+        
         # Build system prompt with personality
         system_prompt = self._build_system_prompt(personality, emotion)
         
         # Add to conversation history
-        self.conversation_history.append({
+        self.conversation_history[conversation_id].append({
             "role": "user",
             "content": user_input
         })
         
+        # Keep only recent history
+        if len(self.conversation_history[conversation_id]) > self.max_history:
+            self.conversation_history[conversation_id] = self.conversation_history[conversation_id][-self.max_history:]
+        
         # Generate response based on provider
         if self.provider == "openai":
-            response = self._generate_openai(system_prompt, user_input)
+            response = self._generate_openai(system_prompt, conversation_id)
         elif self.provider == "anthropic":
-            response = self._generate_anthropic(system_prompt, user_input)
+            response = self._generate_anthropic(system_prompt, conversation_id)
         elif self.provider == "local":
-            response = self._generate_local(system_prompt, user_input)
+            response = self._generate_local(system_prompt, conversation_id)
         else:
             response = self._generate_mock(user_input, personality)
         
         # Add to history
-        self.conversation_history.append({
+        self.conversation_history[conversation_id].append({
             "role": "assistant",
             "content": response
         })
@@ -152,11 +163,11 @@ Keep responses concise (2-3 sentences max) and natural."""
         
         return prompt
     
-    def _generate_openai(self, system_prompt: str, user_input: str) -> str:
+    def _generate_openai(self, system_prompt: str, conversation_id: str) -> str:
         """Generate response using OpenAI"""
         try:
             messages = [{"role": "system", "content": system_prompt}]
-            messages.extend(self.conversation_history[-6:])  # Last 3 exchanges
+            messages.extend(self.conversation_history[conversation_id])
             
             response = self.client.ChatCompletion.create(
                 model=self.model,
@@ -168,12 +179,12 @@ Keep responses concise (2-3 sentences max) and natural."""
             return response.choices[0].message.content
         except Exception as e:
             print(f"⚠️ OpenAI error: {e}, using mock")
-            return self._generate_mock(user_input, None)
+            return self._generate_mock(self.conversation_history[conversation_id][-1]['content'], None)
     
-    def _generate_anthropic(self, system_prompt: str, user_input: str) -> str:
+    def _generate_anthropic(self, system_prompt: str, conversation_id: str) -> str:
         """Generate response using Anthropic"""
         try:
-            messages = self.conversation_history[-6:]  # Last 3 exchanges
+            messages = self.conversation_history[conversation_id]
             
             response = self.client.messages.create(
                 model=self.model,
@@ -185,12 +196,12 @@ Keep responses concise (2-3 sentences max) and natural."""
             return response.content[0].text
         except Exception as e:
             print(f"⚠️ Anthropic error: {e}, using mock")
-            return self._generate_mock(user_input, None)
+            return self._generate_mock(self.conversation_history[conversation_id][-1]['content'], None)
     
-    def _generate_local(self, system_prompt: str, user_input: str) -> str:
+    def _generate_local(self, system_prompt: str, conversation_id: str) -> str:
         """Generate response using local LLM"""
         # TODO: Implement ollama integration
-        return self._generate_mock(user_input, None)
+        return self._generate_mock(self.conversation_history[conversation_id][-1]['content'], None)
     
     def _generate_mock(self, user_input: str, personality: Optional[Dict]) -> str:
         """Generate mock response (rule-based)"""
@@ -236,14 +247,15 @@ Keep responses concise (2-3 sentences max) and natural."""
         idx = sum(ord(c) for c in user_input) % len(responses)
         return responses[idx]
     
-    def clear_history(self):
+    def clear_history(self, conversation_id: str = "default"):
         """Clear conversation history"""
-        self.conversation_history = []
-        print("🗑️ Conversation history cleared")
+        if conversation_id in self.conversation_history:
+            self.conversation_history[conversation_id] = []
+            print(f"🗑️ Conversation history cleared for: {conversation_id}")
     
-    def get_history(self) -> List[Dict]:
+    def get_history(self, conversation_id: str = "default") -> List[Dict]:
         """Get conversation history"""
-        return self.conversation_history
+        return self.conversation_history.get(conversation_id, [])
 
 
 class PersonalityManager:
