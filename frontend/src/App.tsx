@@ -141,10 +141,6 @@ function App() {
         )}
       </main>
 
-      <footer className="app-footer" role="contentinfo">
-        <p>Built with ❤️ and ML | Phase 4: Polish & Optimization</p>
-      </footer>
-
       {showVoiceLibrary && (
         <VoiceLibrary onClose={() => setShowVoiceLibrary(false)} />
       )}
