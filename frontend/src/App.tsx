@@ -76,23 +76,27 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>🎙️ Echo Chamber</h1>
-        <p>Where AI Personalities Come to Life</p>
-        <div className="header-buttons">
-          <button 
-            className="header-button debate"
-            onClick={() => setShowDebateArena(true)}
-            aria-label="Open debate arena"
-          >
-            🎭 Debate Arena
-          </button>
-          <button 
-            className="header-button voice-library"
-            onClick={() => setShowVoiceLibrary(true)}
-            aria-label="Open voice library"
-          >
-            🗣️ Voice Library
-          </button>
+        <div className="header-content">
+          <div>
+            <h1>🎙️ Echo Chamber</h1>
+            <p>Where AI Personalities Come to Life</p>
+          </div>
+          <div className="header-buttons">
+            <button 
+              className="header-button debate"
+              onClick={() => setShowDebateArena(true)}
+              aria-label="Open debate arena"
+            >
+              🎭 Debate Arena
+            </button>
+            <button 
+              className="header-button voice-library"
+              onClick={() => setShowVoiceLibrary(true)}
+              aria-label="Open voice library"
+            >
+              🗣️ Voice Library
+            </button>
+          </div>
         </div>
       </header>
 
