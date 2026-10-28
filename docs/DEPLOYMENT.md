@@ -1,812 +1,453 @@
-# 🚀 Echo Chamber - Deployment Guide
+# Deployment Guide
 
-**Last Updated:** Phase 4 Completion  
-**Target:** Production deployment with Docker, Docker Compose, and cloud options
+This guide covers deploying Echo Chamber to production environments.
 
----
-
-## 📋 Table of Contents
-1. [Prerequisites](#prerequisites)
-2. [Environment Configuration](#environment-configuration)
-3. [Docker Deployment](#docker-deployment)
-4. [Manual Deployment](#manual-deployment)
-5. [Cloud Deployment](#cloud-deployment)
-6. [Production Checklist](#production-checklist)
-7. [Monitoring & Maintenance](#monitoring--maintenance)
-8. [Troubleshooting](#troubleshooting)
-
----
+## Table of Contents
+- [Prerequisites](#prerequisites)
+- [Production Setup](#production-setup)
+- [Deployment Options](#deployment-options)
+- [Environment Configuration](#environment-configuration)
+- [Monitoring & Logging](#monitoring--logging)
+- [Security Considerations](#security-considerations)
 
 ## Prerequisites
 
-### Required Software
-- **Docker** (v24.0+) and **Docker Compose** (v2.20+)
-- **Git** for cloning repository
-- **Domain name** (for production with HTTPS)
-- **SSL certificate** (Let's Encrypt recommended)
+- Python 3.9+
+- Node.js 18+
+- Domain name (optional, for HTTPS)
+- SSL certificate (recommended for production)
+- Cloud hosting account (if deploying to cloud)
 
-### Optional for Manual Deployment
-- **Python 3.11+** with pip
-- **Node.js 18+** with npm
-- **Nginx** or **Apache** (reverse proxy)
-- **Systemd** (for service management)
+## Production Setup
 
-### Hardware Requirements
-
-**Minimum:**
-- 2 GB RAM
-- 2 CPU cores
-- 10 GB disk space
-- 1 Mbps network
-
-**Recommended:**
-- 4 GB RAM
-- 4 CPU cores
-- 20 GB disk space
-- 10 Mbps network
-
-**For ML Models (future):**
-- 8 GB RAM
-- GPU with 4GB VRAM (optional, for faster inference)
-- 50 GB disk space (for large models)
-
----
-
-## Environment Configuration
-
-### 1. Backend Environment Variables
-
-Create `backend/.env`:
+### 1. Backend Production Configuration
 
 ```bash
-# Application Settings
-APP_NAME="Echo Chamber"
-APP_VERSION="0.4.0"
-ENVIRONMENT="production"
-DEBUG=false
+# Install production dependencies
+cd backend
+pip install -r requirements.txt
+pip install gunicorn  # Production WSGI server
 
-# API Configuration
-API_HOST="0.0.0.0"
-API_PORT=8000
-ALLOWED_ORIGINS="https://yourdomain.com,https://www.yourdomain.com"
-
-# Database
-DATABASE_URL="sqlite:///./data/echochamber.db"
-# Or PostgreSQL: "postgresql://user:password@localhost:5432/echochamber"
-
-# AI/LLM Configuration
-LLM_PROVIDER="mock"  # Options: mock, openai, anthropic, local
-# OPENAI_API_KEY="sk-..."  # Uncomment for OpenAI
-# ANTHROPIC_API_KEY="sk-ant-..."  # Uncomment for Anthropic
-
-# TTS Configuration
-TTS_ENGINE="gtts"  # Options: gtts, pyttsx3, coqui (future)
-TTS_LANGUAGE="en"
-TTS_SPEED=1.0
-
-# ASR Configuration
-ASR_ENGINE="whisper"  # Options: whisper, google
-ASR_MODEL="base"  # Options: tiny, base, small, medium, large
-
-# Audio Processing
-MAX_AUDIO_SIZE_MB=10
-AUDIO_SAMPLE_RATE=16000
-
-# Security
-SECRET_KEY="your-secret-key-here-change-this-in-production"
-CORS_ALLOWED_ORIGINS="https://yourdomain.com"
-
-# Logging
-LOG_LEVEL="INFO"  # Options: DEBUG, INFO, WARNING, ERROR, CRITICAL
-LOG_FILE="logs/echochamber.log"
-
-# File Storage
-UPLOAD_DIR="data/audio/uploads"
-VOICE_DIR="data/audio/voices"
-OUTPUT_DIR="data/audio/outputs"
+# Set production environment variables
+cp .env.example .env
+# Edit .env with production values
 ```
 
-### 2. Frontend Environment Variables
+**Production `.env` configuration:**
+```env
+# Environment
+ENVIRONMENT=production
 
-Create `frontend/.env.production`:
+# API Keys (required for real AI)
+OPENAI_API_KEY=sk-...
+# OR
+ANTHROPIC_API_KEY=sk-ant-...
+
+# CORS (set to your frontend domain)
+CORS_ORIGINS=["https://yourdomain.com"]
+
+# Voice Settings
+VOICE_ENGINE=elevenlabs  # or coqui
+ELEVENLABS_API_KEY=your_key_here
+
+# Server Settings
+HOST=0.0.0.0
+PORT=8000
+```
+
+### 2. Frontend Production Build
 
 ```bash
-# API Configuration
-VITE_API_URL=https://api.yourdomain.com
-VITE_WS_URL=wss://api.yourdomain.com
-
-# Application
-VITE_APP_NAME="Echo Chamber"
-VITE_APP_VERSION="0.4.0"
-
-# Features
-VITE_ENABLE_VOICE_RECORDING=true
-VITE_ENABLE_DEBATES=true
-VITE_MAX_UPLOAD_SIZE_MB=10
+cd frontend
+npm install
+npm run build
 ```
 
----
+This creates an optimized production build in `frontend/dist/`.
 
-## Docker Deployment
+### 3. Run Backend with Gunicorn
 
-### 1. Create Dockerfile for Backend
-
-Create `backend/Dockerfile`:
-
-```dockerfile
-FROM python:3.11-slim
-
-# Set working directory
-WORKDIR /app
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    ffmpeg \
-    libsndfile1 \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy requirements
-COPY requirements.txt .
-
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy application code
-COPY . .
-
-# Create data directories
-RUN mkdir -p data/audio/uploads data/audio/voices data/audio/outputs logs
-
-# Expose port
-EXPOSE 8000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:8000/health')"
-
-# Run application
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```bash
+cd backend
+gunicorn app.main:app \
+  --workers 4 \
+  --worker-class uvicorn.workers.UvicornWorker \
+  --bind 0.0.0.0:8000 \
+  --access-logfile - \
+  --error-logfile -
 ```
 
-### 2. Create Dockerfile for Frontend
+## Deployment Options
 
-Create `frontend/Dockerfile`:
+### Option 1: Traditional VPS (DigitalOcean, AWS EC2, etc.)
 
-```dockerfile
-# Build stage
-FROM node:18-alpine AS build
+**Setup:**
+1. SSH into your server
+2. Install dependencies (Python, Node.js, Nginx)
+3. Clone repository
+4. Build frontend
+5. Configure Nginx as reverse proxy
+6. Set up systemd service for backend
+7. Configure SSL with Let's Encrypt
 
-WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
-RUN npm ci
-
-# Copy source code
-COPY . .
-
-# Build application
-RUN npm run build
-
-# Production stage
-FROM nginx:alpine
-
-# Copy built files
-COPY --from=build /app/dist /usr/share/nginx/html
-
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Expose port
-EXPOSE 80
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
-
-# Run nginx
-CMD ["nginx", "-g", "daemon off;"]
-```
-
-### 3. Create Nginx Configuration
-
-Create `frontend/nginx.conf`:
-
+**Nginx configuration:**
 ```nginx
 server {
     listen 80;
-    server_name localhost;
-    
-    root /usr/share/nginx/html;
-    index index.html;
-    
-    # Compression
-    gzip on;
-    gzip_types text/css application/javascript application/json image/svg+xml;
-    gzip_comp_level 6;
-    
-    # Security headers
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-XSS-Protection "1; mode=block" always;
-    
-    # Cache static assets
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
+    server_name yourdomain.com;
+
+    # Frontend
+    location / {
+        root /path/to/frontend/dist;
+        try_files $uri $uri/ /index.html;
     }
-    
-    # API proxy
+
+    # Backend API
     location /api {
-        proxy_pass http://backend:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-    
-    # WebSocket support
-    location /ws {
-        proxy_pass http://backend:8000;
+        proxy_pass http://localhost:8000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_read_timeout 86400;
     }
-    
-    # SPA fallback
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-}
-```
 
-### 4. Create Docker Compose
-
-Create `docker-compose.yml`:
-
-```yaml
-version: '3.8'
-
-services:
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: echochamber-backend
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./backend/data:/app/data
-      - ./backend/logs:/app/logs
-      - ./backend/.env:/app/.env
-    environment:
-      - ENVIRONMENT=production
-    networks:
-      - echochamber-network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: echochamber-frontend
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./ssl:/etc/nginx/ssl:ro  # SSL certificates
-    depends_on:
-      - backend
-    networks:
-      - echochamber-network
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-networks:
-  echochamber-network:
-    driver: bridge
-
-volumes:
-  backend-data:
-  backend-logs:
-```
-
-### 5. Deploy with Docker Compose
-
-```bash
-# Clone repository
-git clone https://github.com/yourusername/echo-chamber.git
-cd echo-chamber
-
-# Configure environment
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.production
-# Edit .env files with your settings
-
-# Build and start services
-docker-compose up -d
-
-# Check logs
-docker-compose logs -f
-
-# Check status
-docker-compose ps
-
-# Stop services
-docker-compose down
-
-# Rebuild after changes
-docker-compose up -d --build
-```
-
----
-
-## Manual Deployment
-
-### 1. Backend Deployment
-
-```bash
-# Install system dependencies (Ubuntu/Debian)
-sudo apt-get update
-sudo apt-get install -y python3.11 python3-pip python3-venv ffmpeg libsndfile1
-
-# Clone repository
-git clone https://github.com/yourusername/echo-chamber.git
-cd echo-chamber/backend
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Configure environment
-cp .env.example .env
-nano .env  # Edit with your settings
-
-# Create directories
-mkdir -p data/audio/{uploads,voices,outputs} logs
-
-# Test server
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-
-# Create systemd service
-sudo nano /etc/systemd/system/echochamber-backend.service
-```
-
-**Systemd service file:**
-
-```ini
-[Unit]
-Description=Echo Chamber Backend API
-After=network.target
-
-[Service]
-Type=simple
-User=www-data
-WorkingDirectory=/opt/echo-chamber/backend
-Environment="PATH=/opt/echo-chamber/backend/venv/bin"
-ExecStart=/opt/echo-chamber/backend/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-# Enable and start service
-sudo systemctl daemon-reload
-sudo systemctl enable echochamber-backend
-sudo systemctl start echochamber-backend
-sudo systemctl status echochamber-backend
-```
-
-### 2. Frontend Deployment
-
-```bash
-# Install Node.js (if not installed)
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# Navigate to frontend
-cd ../frontend
-
-# Install dependencies
-npm install
-
-# Configure environment
-cp .env.example .env.production
-nano .env.production  # Edit with your settings
-
-# Build for production
-npm run build
-
-# Copy to web server
-sudo cp -r dist/* /var/www/echochamber/
-
-# Configure Nginx
-sudo nano /etc/nginx/sites-available/echochamber
-```
-
-**Nginx configuration:**
-
-```nginx
-server {
-    listen 80;
-    server_name yourdomain.com www.yourdomain.com;
-    
-    # Redirect to HTTPS
-    return 301 https://$server_name$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name yourdomain.com www.yourdomain.com;
-    
-    # SSL configuration
-    ssl_certificate /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers HIGH:!aNULL:!MD5;
-    
-    root /var/www/echochamber;
-    index index.html;
-    
-    # Compression
-    gzip on;
-    gzip_types text/css application/javascript application/json image/svg+xml;
-    
-    # Security headers
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-XSS-Protection "1; mode=block" always;
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    
-    # Static files cache
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-    
-    # API proxy
-    location /api {
-        proxy_pass http://localhost:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-    
     # WebSocket
     location /ws {
         proxy_pass http://localhost:8000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_read_timeout 86400;
-    }
-    
-    # SPA fallback
-    location / {
-        try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-```bash
-# Enable site
-sudo ln -s /etc/nginx/sites-available/echochamber /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl reload nginx
+**Systemd service (`/etc/systemd/system/echo-chamber.service`):**
+```ini
+[Unit]
+Description=Echo Chamber Backend
+After=network.target
+
+[Service]
+Type=notify
+User=www-data
+WorkingDirectory=/path/to/backend
+Environment="PATH=/path/to/venv/bin"
+ExecStart=/path/to/venv/bin/gunicorn app.main:app \
+    --workers 4 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --bind 0.0.0.0:8000
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
 ```
 
-### 3. SSL Certificate (Let's Encrypt)
-
+Enable and start:
 ```bash
-# Install certbot
-sudo apt-get install -y certbot python3-certbot-nginx
-
-# Obtain certificate
-sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
-
-# Auto-renewal (already configured by certbot)
-sudo certbot renew --dry-run
+sudo systemctl enable echo-chamber
+sudo systemctl start echo-chamber
 ```
 
----
+### Option 2: Docker Deployment
 
-## Cloud Deployment
+**Backend Dockerfile:**
+```dockerfile
+FROM python:3.11-slim
 
-### AWS (EC2 + RDS)
+WORKDIR /app
 
-**1. Launch EC2 Instance:**
-- AMI: Ubuntu 22.04 LTS
-- Instance Type: t3.medium (2 vCPU, 4 GB RAM)
-- Security Group: Allow 22 (SSH), 80 (HTTP), 443 (HTTPS)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt gunicorn
 
-**2. Install Docker:**
-```bash
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose
-sudo systemctl enable docker
-sudo usermod -aG docker ubuntu
+COPY . .
+
+EXPOSE 8000
+
+CMD ["gunicorn", "app.main:app", \
+     "--workers", "4", \
+     "--worker-class", "uvicorn.workers.UvicornWorker", \
+     "--bind", "0.0.0.0:8000"]
 ```
 
-**3. Deploy:**
+**Frontend Dockerfile:**
+```dockerfile
+FROM node:18-alpine as build
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+```
+
+**docker-compose.yml:**
+```yaml
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CORS_ORIGINS=["http://localhost"]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+```
+
+Deploy:
 ```bash
-git clone your-repo
-cd echo-chamber
 docker-compose up -d
 ```
 
-### Google Cloud Platform (Cloud Run)
+### Option 3: Cloud Platforms
 
-**1. Build and push images:**
+#### Vercel (Frontend)
 ```bash
-gcloud builds submit --tag gcr.io/PROJECT_ID/echochamber-backend backend/
-gcloud builds submit --tag gcr.io/PROJECT_ID/echochamber-frontend frontend/
+cd frontend
+npm install -g vercel
+vercel --prod
 ```
 
-**2. Deploy to Cloud Run:**
+Configure environment variables in Vercel dashboard.
+
+#### Railway / Render (Backend)
+1. Connect GitHub repository
+2. Set build command: `pip install -r requirements.txt`
+3. Set start command: `gunicorn app.main:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT`
+4. Add environment variables
+5. Deploy
+
+#### AWS Lambda (Serverless)
+Use Mangum adapter for FastAPI on Lambda:
 ```bash
-gcloud run deploy echochamber-backend \
-  --image gcr.io/PROJECT_ID/echochamber-backend \
-  --platform managed \
-  --region us-central1 \
-  --allow-unauthenticated
-
-gcloud run deploy echochamber-frontend \
-  --image gcr.io/PROJECT_ID/echochamber-frontend \
-  --platform managed \
-  --region us-central1 \
-  --allow-unauthenticated
+pip install mangum
 ```
 
-### DigitalOcean (App Platform)
+## Environment Configuration
 
-**1. Create app.yaml:**
-```yaml
-name: echochamber
-services:
-  - name: backend
-    github:
-      repo: yourusername/echo-chamber
-      branch: main
-      deploy_on_push: true
-    source_dir: /backend
-    dockerfile_path: Dockerfile
-    http_port: 8000
-    instance_count: 1
-    instance_size_slug: basic-xs
-    
-  - name: frontend
-    github:
-      repo: yourusername/echo-chamber
-      branch: main
-      deploy_on_push: true
-    source_dir: /frontend
-    dockerfile_path: Dockerfile
-    http_port: 80
-    instance_count: 1
-    instance_size_slug: basic-xs
-    routes:
-      - path: /
-```
+### Required Environment Variables
 
-**2. Deploy:**
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `ENVIRONMENT` | No | Set to `production` |
+| `OPENAI_API_KEY` | Yes* | OpenAI API key for GPT models |
+| `ANTHROPIC_API_KEY` | Yes* | Anthropic API key for Claude |
+| `CORS_ORIGINS` | Yes | Allowed frontend origins |
+
+*At least one AI provider key required for real AI responses.
+
+### Optional Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VOICE_ENGINE` | `mock` | Voice provider: `elevenlabs`, `coqui`, or `mock` |
+| `ELEVENLABS_API_KEY` | - | ElevenLabs API key |
+| `HOST` | `0.0.0.0` | Backend host |
+| `PORT` | `8000` | Backend port |
+
+## Monitoring & Logging
+
+### Application Logs
+
+**View logs (systemd):**
 ```bash
-doctl apps create --spec app.yaml
+sudo journalctl -u echo-chamber -f
 ```
 
----
-
-## Production Checklist
-
-### Security
-- [ ] Change default SECRET_KEY in .env
-- [ ] Enable HTTPS with valid SSL certificate
-- [ ] Configure CORS with specific origins (not *)
-- [ ] Set up firewall (UFW, AWS Security Groups, etc.)
-- [ ] Disable DEBUG mode
-- [ ] Set secure password for database (if using PostgreSQL)
-- [ ] Enable rate limiting
-- [ ] Set up API authentication (if needed)
-
-### Performance
-- [ ] Enable gzip compression
-- [ ] Configure static file caching
-- [ ] Set up CDN for static assets (optional)
-- [ ] Optimize database queries
-- [ ] Enable HTTP/2
-- [ ] Configure connection pooling
-
-### Monitoring
-- [ ] Set up application logging
-- [ ] Configure error tracking (Sentry, etc.)
-- [ ] Set up uptime monitoring
-- [ ] Configure performance monitoring
-- [ ] Set up disk usage alerts
-- [ ] Monitor API rate limits
-
-### Backup
-- [ ] Configure database backups
-- [ ] Back up uploaded voice samples
-- [ ] Back up environment configuration
-- [ ] Test restore procedures
-- [ ] Set up automated backup schedule
-
-### Documentation
-- [ ] Document deployment process
-- [ ] Create runbook for common issues
-- [ ] Document API endpoints
-- [ ] Create user guide
-- [ ] Document environment variables
-
----
-
-## Monitoring & Maintenance
-
-### Health Check Endpoints
-
-**Backend:**
-```bash
-curl http://localhost:8000/health
-# Response: {"status": "healthy"}
-```
-
-**Frontend:**
-```bash
-curl http://localhost/
-# Response: 200 OK with HTML
-```
-
-### View Logs
-
-**Docker:**
+**View logs (Docker):**
 ```bash
 docker-compose logs -f backend
-docker-compose logs -f frontend
 ```
 
-**Systemd:**
+### Health Check Endpoint
+
+Backend provides health check at:
+```
+GET /api/health
+```
+
+Returns:
+```json
+{
+  "status": "healthy",
+  "ai_provider": "openai",
+  "voice_provider": "elevenlabs"
+}
+```
+
+### Monitoring Tools
+
+Recommended monitoring solutions:
+- **Application Performance:** New Relic, Datadog, Sentry
+- **Server Monitoring:** Prometheus + Grafana
+- **Uptime Monitoring:** UptimeRobot, Pingdom
+- **Log Management:** Papertrail, Loggly, CloudWatch
+
+## Security Considerations
+
+### 1. API Keys
+- Never commit API keys to version control
+- Use environment variables or secret management services
+- Rotate keys regularly
+- Use least-privilege API keys when possible
+
+### 2. CORS Configuration
+```python
+# Production: Specific origins only
+CORS_ORIGINS=["https://yourdomain.com"]
+
+# Never use in production:
+CORS_ORIGINS=["*"]  # ❌ Insecure
+```
+
+### 3. HTTPS
+- Always use HTTPS in production
+- Obtain SSL certificate from Let's Encrypt (free)
+- Configure HSTS headers
+
+### 4. Rate Limiting
+Consider adding rate limiting to prevent abuse:
 ```bash
-sudo journalctl -u echochamber-backend -f
+pip install slowapi
 ```
 
-### Database Backup
+### 5. Input Validation
+- Backend validates all user inputs
+- Sanitizes file uploads (voice samples)
+- Limits message lengths
 
-```bash
-# SQLite
-cp backend/data/echochamber.db backup/echochamber_$(date +%Y%m%d).db
+### 6. WebSocket Security
+- Implement authentication for WebSocket connections
+- Validate all incoming messages
+- Set connection timeouts
 
-# PostgreSQL
-pg_dump echochamber > backup/echochamber_$(date +%Y%m%d).sql
-```
+## Performance Optimization
 
-### Update Deployment
+### Backend
+- Use multiple Gunicorn workers (CPU cores × 2 + 1)
+- Enable HTTP/2 in Nginx
+- Implement caching for voice responses
+- Use connection pooling for AI APIs
 
-```bash
-# Docker
-git pull
-docker-compose down
-docker-compose up -d --build
+### Frontend
+- Enable gzip compression in Nginx
+- Set proper cache headers for static assets
+- Use CDN for static files
+- Lazy load components
 
-# Manual
-git pull
-cd backend && source venv/bin/activate && pip install -r requirements.txt
-cd ../frontend && npm install && npm run build
-sudo systemctl restart echochamber-backend
-sudo cp -r frontend/dist/* /var/www/echochamber/
-```
+### Database (if added)
+- Use connection pooling
+- Implement query caching
+- Regular backups
 
----
+## Scaling Considerations
+
+### Horizontal Scaling
+- Use load balancer (Nginx, AWS ALB, Cloudflare)
+- Deploy multiple backend instances
+- Share state via Redis or database
+
+### Vertical Scaling
+- Increase server resources
+- Optimize worker count
+- Use faster AI API tiers
+
+## Backup & Recovery
+
+### Configuration Backup
+- Store `.env` securely (password manager, AWS Secrets Manager)
+- Document all configuration changes
+
+### Application Backup
+- Keep Git repository up to date
+- Tag production releases
+- Maintain rollback procedure
+
+### Disaster Recovery
+1. Keep deployment scripts in repository
+2. Document recovery procedure
+3. Test recovery process regularly
+4. Maintain off-site backups
 
 ## Troubleshooting
 
-### Backend Won't Start
+### Backend won't start
+- Check logs: `journalctl -u echo-chamber -f`
+- Verify environment variables are set
+- Check port availability: `lsof -i :8000`
 
-**Check logs:**
+### CORS errors
+- Verify `CORS_ORIGINS` includes frontend URL
+- Check protocol (http vs https)
+- Ensure no trailing slashes
+
+### AI responses not working
+- Verify API keys are set correctly
+- Check API key quotas and billing
+- Review backend logs for errors
+
+### WebSocket connection fails
+- Check Nginx WebSocket configuration
+- Verify firewall allows WebSocket
+- Test with `wscat -c ws://your-domain/ws/...`
+
+## Post-Deployment Checklist
+
+- [ ] SSL certificate configured
+- [ ] Environment variables set
+- [ ] API keys valid and funded
+- [ ] CORS configured correctly
+- [ ] Health check endpoint responding
+- [ ] Frontend loads and connects to backend
+- [ ] Test conversation flow
+- [ ] Voice generation working
+- [ ] Monitoring configured
+- [ ] Backups configured
+- [ ] Rate limiting enabled
+- [ ] Error tracking configured
+- [ ] Documentation updated
+
+## Support & Maintenance
+
+### Regular Maintenance
+- Monitor API usage and costs
+- Review logs for errors
+- Update dependencies monthly
+- Test backup restoration
+- Review security advisories
+
+### Updates
 ```bash
-docker-compose logs backend
-# or
-sudo journalctl -u echochamber-backend
+# Backend dependencies
+cd backend
+pip install --upgrade -r requirements.txt
+
+# Frontend dependencies
+cd frontend
+npm update
+npm audit fix
+
+# Rebuild and redeploy
+npm run build
+sudo systemctl restart echo-chamber
 ```
 
-**Common issues:**
-- Port 8000 already in use
-- Missing environment variables
-- Database connection failed
-- Python dependencies not installed
-
-### Frontend Shows Blank Page
-
-**Check:**
-- Browser console (F12) for errors
-- Nginx error logs: `sudo tail -f /var/log/nginx/error.log`
-- API URL in .env.production is correct
-- Backend is running and accessible
-
-### WebSocket Connection Failed
-
-**Check:**
-- Nginx WebSocket configuration
-- Backend WebSocket endpoint is running
-- Firewall allows WebSocket connections
-- CORS settings allow WebSocket origin
-
-### High Memory Usage
-
-**Check:**
-- Number of concurrent connections
-- ML models loaded in memory
-- Database query efficiency
-- Memory leaks in application code
-
-**Solutions:**
-- Increase server resources
-- Optimize model loading
-- Add connection limits
-- Enable request queueing
-
-### Database Locked (SQLite)
-
-**SQLite is not recommended for high-traffic production.**
-
-**Solution:**
-- Migrate to PostgreSQL or MySQL
-- Add connection pooling
-- Reduce concurrent writes
-
 ---
 
-## Support & Resources
-
-**Documentation:**
-- [README.md](../README.md) - Project overview
-- [HOW_TO_TEST.md](HOW_TO_TEST.md) - Testing guide
-- [FEATURE_STATUS.md](FEATURE_STATUS.md) - Feature status
-
-**External Resources:**
-- [FastAPI Deployment](https://fastapi.tiangolo.com/deployment/)
-- [Vite Production Build](https://vitejs.dev/guide/build.html)
-- [Docker Compose Documentation](https://docs.docker.com/compose/)
-- [Nginx Configuration](https://nginx.org/en/docs/)
-- [Let's Encrypt](https://letsencrypt.org/)
-
-**Community:**
-- GitHub Issues
-- Discussions
-- Discord (if available)
-
----
-
-**Last Updated:** Phase 4 Completion  
-**Deployment Status:** ✅ Ready for production  
-**Security:** ✅ HTTPS, security headers, CORS configured  
-**Performance:** ✅ Optimized bundle, caching enabled  
-**Monitoring:** ⚠️ Set up according to your needs
-
-🚀 **Happy Deploying!**
+For development setup, see [SETUP.md](./SETUP.md)  
+For testing procedures, see [TESTING.md](./TESTING.md)
